@@ -1,0 +1,41 @@
+[
+  {
+    "version": 1,
+    "id": "toss-20261126080634958-1fa8823a",
+    "mode": "draw",
+    "label": "Ordre de passage",
+    "options": [
+      "Équipe A",
+      "Équipe B",
+      "Équipe C"
+    ],
+    "seed": "3bab6605903dff9d328eeaa45df28f3ca9bfda6eb27b097e5079d7a67b2b346b",
+    "nonce": "1fa8823ad13f7632061aa81c4509c3cf",
+    "createdAt": "2026-11-26T08:06:34.958Z",
+    "commitment": "59dec2675dcabf357c3d354b68ac924e50145bcff3d0ee89b88254c0258d4dfb",
+    "status": "revealed",
+    "revealedAt": "2026-11-26T08:06:35.393Z",
+    "drawHash": "c9fbe4ac1740b9bda31408a3463bd8dd6b005276b0c2f2131e394a0245447ad4",
+    "resultIndex": 0,
+    "result": "Équipe A"
+  },
+  {
+    "version": 1,
+    "id": "toss-20261126080633430-8fe66ed1",
+    "mode": "coin",
+    "label": "Barrage 3e place — cible n°12",
+    "options": [
+      "HEADS",
+      "TAILS"
+    ],
+    "seed": "cf69b6fd74972da6698bd9500a79ca00c6d0189260b64bcc8192f705c41622ed",
+    "nonce": "8fe66ed14d82f956651b3f04926ba6a2",
+    "createdAt": "2026-11-26T08:06:33.430Z",
+    "commitment": "b60af33326dc0107e814c3f087f50e7bd994337efdfadf1ccee2c52973fe7533",
+    "status": "revealed",
+    "revealedAt": "2026-11-26T08:06:33.859Z",
+    "drawHash": "2e268d6d755aeb28fae1ed75c2e945c543b643e25204263b7cfa9b69b44a2115",
+    "resultIndex": 0,
+    "result": "HEADS"
+  }
+]

@@ -21,3 +21,5 @@ The module uses a commit-reveal flow:
 3. Audit: the exported JSON proof can be verified again by the module.
 
 This is not an official gambling certification. It is designed to provide an auditable and transparent competition utility.
+
+> Une version **autonome** de ce module, installable par le Compet+ Store dans `Modules/Custom/toss/`, vit dans `standalone/toss/`.

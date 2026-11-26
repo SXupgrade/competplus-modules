@@ -1,0 +1,38 @@
+/* Tirage au sort — scoped under .toss, light look matching Ianseo pages. */
+.toss { --t-ink: #13233f; --t-muted: #5b6b84; --t-line: #d7dfeb; --t-card: #fff; --t-accent: #0891b2; --t-gold: #c99400;
+  font: 14px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--t-ink); max-width: 1100px; margin: 12px auto; padding: 0 12px; text-align: left; }
+.toss *, .toss *::before, .toss *::after { box-sizing: border-box; }
+.toss-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.toss-head h2 { margin: 0; font-size: 22px; }
+.toss-badge { background: #e0f4f8; color: var(--t-accent); border-radius: 999px; padding: 2px 10px; font-size: 12px; font-weight: 600; }
+.toss-where { margin-left: auto; color: var(--t-muted); font-size: 13px; }
+.toss-intro { color: var(--t-muted); margin: 8px 0 14px; max-width: 70ch; }
+.toss-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 14px; }
+.toss-card { background: var(--t-card); border: 1px solid var(--t-line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; min-width: 0; }
+.toss-grid .toss-card { margin-bottom: 0; }
+.toss-card h3 { margin: 0 0 10px; font-size: 16px; }
+.toss-field { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--t-muted); margin-bottom: 10px; }
+.toss-field input, .toss-field select, .toss-field textarea, .toss textarea { font: inherit; font-size: 14px; color: var(--t-ink); border: 1px solid var(--t-line); border-radius: 8px; padding: 7px 9px; width: 100%; background: #fff; }
+.toss-mono { font-family: ui-monospace, Menlo, monospace !important; font-size: 12px !important; }
+.toss-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.toss-btn { border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-weight: 600; background: var(--t-accent); color: #fff; cursor: pointer; }
+.toss-btn.sec { background: #eef2f7; color: var(--t-ink); }
+.toss-btn[disabled] { opacity: .5; cursor: default; }
+.toss-btn:focus-visible { outline: 2px solid var(--t-gold); outline-offset: 2px; }
+.toss-result { display: flex; flex-direction: column; }
+.toss-big { font-size: 44px; font-weight: 800; color: var(--t-accent); line-height: 1.1; margin: 6px 0; overflow-wrap: anywhere; }
+.toss-sealed { font-size: 28px; font-weight: 800; color: var(--t-gold); margin: 6px 0; }
+.toss-muted { color: var(--t-muted); margin: 4px 0; }
+.toss-proof { margin-top: 10px; }
+.toss-proof pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; background: #f6f8fb; border-radius: 8px; padding: 8px; max-height: 240px; overflow: auto; }
+.toss-alert { border-radius: 10px; padding: 9px 12px; margin-bottom: 12px; }
+.toss-alert.bad { background: #fde8e8; color: #9b1c1c; }
+.toss-alert.ok { background: #e3f7ec; color: #146c43; }
+.toss-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.toss-row h3 { margin: 0; }
+.toss-sp { margin-left: auto; display: flex; gap: 6px; }
+.toss-table { overflow-x: auto; }
+.toss-table table { border-collapse: collapse; width: 100%; font-size: 13px; }
+.toss-table th, .toss-table td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--t-line); vertical-align: top; }
+.toss-table th { color: var(--t-muted); font-weight: 600; font-size: 12px; }
+.toss-foot { color: var(--t-muted); font-size: 12px; text-align: right; }

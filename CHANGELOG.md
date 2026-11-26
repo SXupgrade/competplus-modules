@@ -1,5 +1,18 @@
 # Changelog
 
+## Non publié - premier module autonome pour le Compet+ Store
+
+- Ajout de `standalone/toss/` : le module Tirage au sort en version **autonome**. Il s'installe tel
+  quel dans `Modules/Custom/toss/` par le Compet+ Store (store.competplus.fr), sans le socle
+  `core/`.
+  - L'historique est conservé dans `ModulesParameters`, par compétition.
+  - Le serveur revérifie chaque preuve.
+  - Le format de preuve est le même que celui de `modules/toss`.
+  - Voir `standalone/toss/README.md`.
+- Les prochains modules suivront le même chemin, un dossier ou un dépôt par module. Une fois tous
+  les modules publiés séparément sur le store, le bouton « [update module] » de la plateforme
+  pourra disparaître.
+
 ## v0.2.22 - fix : `$CFG` perdu quand un module require la chaîne de bootstrap Ianseo depuis une méthode
 
 - Bug réel trouvé sur une installation en production (rule-builder cassait,
