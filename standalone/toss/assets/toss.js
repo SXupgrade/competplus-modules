@@ -80,15 +80,31 @@
   }
 
   // ── State & server ──────────────────────────────────────────────────────
-  var st = { mode: 'coin', label: '', optionsText: '', current: null, history: [], busy: false, error: '', notice: '' };
+  // UI vocabulary (shown to users) vs. technical terms (kept in code):
+  //   « code de garantie » = commitment, « justificatif » = proof.
+  var st = {
+    mode: 'coin', label: '', optionsText: '', sealFirst: false,
+    phase: 'idle',          // idle | sealed | rolling | done
+    current: null, history: [], error: '', panel: null, // panel: null | {type:'detail', proof} | {type:'verify'}
+    verifyResult: null
+  };
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   function api(action, params) {
     var q = new URLSearchParams(params || {}); q.set('action', action); q.set('token', CFG.token);
     return fetch(CFG.api + '?' + q.toString(), { credentials: 'same-origin' }).then(function (r) { return r.json(); })
-      .catch(function () { return { ok: false, message: 'Le serveur Ianseo ne répond pas.' }; });
+      .catch(function () { return { ok: false, message: 'Ianseo ne répond pas. Vérifiez la connexion puis réessayez.' }; });
   }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>'"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]; }); }
-  function label(v, mode) { return mode === 'coin' ? (v === 'HEADS' ? 'Pile' : v === 'TAILS' ? 'Face' : v) : v; }
-  function fmt(d) { return d ? new Date(d).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'medium' }) : ''; }
+  function word(v, mode) { return mode === 'coin' ? (v === 'HEADS' ? 'Pile' : v === 'TAILS' ? 'Face' : v) : v; }
+  function when(d) {
+    if (!d) return '';
+    var t = new Date(d), today = new Date();
+    var hm = t.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return t.toDateString() === today.toDateString() ? 'Aujourd’hui à ' + hm : t.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) + ' à ' + hm;
+  }
+  function guaranteeCode(c) { return c ? c.commitment.slice(0, 4).toUpperCase() + '-' + c.commitment.slice(4, 8).toUpperCase() : ''; }
+  function listOptions() { return normalizeOptions(st.optionsText, 'draw'); }
   function download(name, text) {
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([text], { type: 'application/json;charset=utf-8' }));
@@ -97,83 +113,210 @@
 
   // ── Rendering ───────────────────────────────────────────────────────────
   function render() {
-    var c = st.current;
-    var where = CFG.tournament ? 'Compétition : <b>' + esc(CFG.tournamentName || ('#' + CFG.tournament)) + '</b>' : 'Aucune compétition ouverte : l’historique est commun.';
-    var h = '<div class="toss-head"><h2>Tirage au sort</h2><span class="toss-badge">Équitable et vérifiable</span><span class="toss-where">' + where + '</span></div>' +
-      '<p class="toss-intro">Départagez équitablement (barrage, ordre de tir, attribution de cible). Le résultat est scellé au verrouillage : il ne peut plus changer avant d’être révélé.</p>';
-    if (st.error) h += '<div class="toss-alert bad">' + esc(st.error) + '</div>';
-    if (st.notice) h += '<div class="toss-alert ok">' + esc(st.notice) + '</div>';
-    h += '<div class="toss-grid"><section class="toss-card"><h3>Décision à tirer</h3>' +
-      '<label class="toss-field">Mode<select data-f="mode"' + (c ? ' disabled' : '') + '><option value="coin"' + (st.mode === 'coin' ? ' selected' : '') + '>Pile ou face</option><option value="draw"' + (st.mode === 'draw' ? ' selected' : '') + '>Tirage parmi une liste</option></select></label>' +
-      '<label class="toss-field">Libellé de la décision<input data-f="label" maxlength="120" placeholder="Ex. : ordre de tir cible 12" value="' + esc(st.label) + '"' + (c ? ' disabled' : '') + '></label>' +
-      (st.mode === 'draw' ? '<label class="toss-field">Options (une par ligne)<textarea data-f="optionsText" rows="6"' + (c ? ' disabled' : '') + '>' + esc(st.optionsText) + '</textarea></label>' : '') +
-      '<div class="toss-actions">' +
-      (!c ? '<button type="button" class="toss-btn" data-a="prepare"' + (st.busy ? ' disabled' : '') + '>1. Verrouiller le tirage</button>' : '') +
-      (c && c.status === 'prepared' ? '<button type="button" class="toss-btn" data-a="reveal"' + (st.busy ? ' disabled' : '') + '>2. Révéler le résultat</button>' : '') +
-      (c ? '<button type="button" class="toss-btn sec" data-a="reset">Nouveau tirage</button>' : '') + '</div></section>';
-
-    h += '<section class="toss-card toss-result"><h3>Résultat</h3>';
-    if (!c) h += '<p class="toss-muted">Verrouillez d’abord un tirage.</p>';
-    else if (c.status === 'prepared') h += '<div class="toss-sealed">Scellé</div><p class="toss-muted">Engagement : <code>' + esc(c.commitment.slice(0, 16)) + '…</code><br>Montrez cet engagement avant de révéler : il prouve que le résultat est déjà fixé.</p>';
-    else h += '<div class="toss-big">' + esc(label(c.result, c.mode)) + '</div><p class="toss-muted">' + esc(c.label || '') + ' · révélé le ' + fmt(c.revealedAt) + '</p>' +
-      '<div class="toss-actions"><button type="button" class="toss-btn sec" data-a="export">Exporter la preuve</button></div>';
-    if (c) h += '<details class="toss-proof"><summary>Preuve technique (avancé)</summary><pre>' + esc(JSON.stringify(proofOf(c), null, 2)) + '</pre></details>';
-    h += '</section></div>';
-
-    h += '<section class="toss-card"><div class="toss-row"><h3>Historique</h3><span class="toss-muted">Tirages révélés, conservés dans Ianseo (' + st.history.length + ')</span>' +
-      '<span class="toss-sp"><button type="button" class="toss-btn sec" data-a="exportAll"' + (st.history.length ? '' : ' disabled') + '>Exporter</button>' +
-      '<button type="button" class="toss-btn sec" data-a="clear"' + (st.history.length ? '' : ' disabled') + '>Vider</button></span></div>';
-    h += st.history.length ? '<div class="toss-table"><table><thead><tr><th>Révélé le</th><th>Décision</th><th>Résultat</th><th>Options</th></tr></thead><tbody>' +
-      st.history.map(function (p) { return '<tr><td>' + fmt(p.revealedAt) + '</td><td>' + esc(p.label || '—') + '</td><td><b>' + esc(label(p.result, p.mode)) + '</b></td><td>' + esc(p.mode === 'coin' ? 'Pile / Face' : p.options.join(', ')) + '</td></tr>'; }).join('') +
-      '</tbody></table></div>' : '<p class="toss-muted">Aucun tirage révélé pour le moment.</p>';
-    h += '</section><section class="toss-card"><h3>Vérifier une preuve</h3><p class="toss-muted">Collez une preuve exportée : le serveur recalcule le tirage de façon indépendante.</p>' +
-      '<textarea data-f="verifyText" rows="4" class="toss-mono"></textarea><div class="toss-actions"><button type="button" class="toss-btn sec" data-a="verify">Vérifier</button></div></section>' +
-      '<p class="toss-foot">Tirage au sort ' + esc(CFG.version) + ' · module Compet+ Store</p>';
+    var h = '<header class="tz-head"><div><h2>Tirage au sort</h2><p>Un tirage équitable, que personne ne peut truquer.</p></div>' +
+      (CFG.tournament ? '<span class="tz-chip">' + esc(CFG.tournamentName || 'Compétition en cours') + '</span>' : '') + '</header>';
+    h += '<div class="tz-layout"><section class="tz-main">' + renderMain() + '</section><aside class="tz-side">' + renderHistory() + '</aside></div>';
+    h += '<footer class="tz-foot"><button type="button" class="tz-link" data-a="openVerify">Vous avez reçu un justificatif ? Vérifiez-le</button>' +
+      '<button type="button" class="tz-link" data-a="howItWorks">Pourquoi c’est équitable</button></footer>';
+    if (st.panel) h += renderPanel();
     root.innerHTML = h;
+    if (st.phase === 'idle') {
+      var focus = root.querySelector('[data-f="label"]');
+      if (focus && document.activeElement === document.body) focus.focus({ preventScroll: true });
+    }
   }
 
-  // ── Actions ─────────────────────────────────────────────────────────────
+  function renderMain() {
+    if (st.phase === 'rolling') return '<div class="tz-stage" aria-live="polite">' + stageVisual(true) + '<p class="tz-hint">Tirage en cours…</p></div>';
+    if (st.phase === 'done') {
+      var c = st.current;
+      return '<div class="tz-stage tz-done" aria-live="polite">' + stageVisual(false) +
+        (c.label ? '<p class="tz-question">' + esc(c.label) + '</p>' : '') +
+        '<div class="tz-actions"><button type="button" class="tz-btn" data-a="again">Nouveau tirage</button>' +
+        '<button type="button" class="tz-btn ghost" data-a="detailCurrent">Voir le justificatif</button></div>' +
+        (st.error ? '<p class="tz-error">' + esc(st.error) + '</p>' : '') + '</div>';
+    }
+    if (st.phase === 'sealed') {
+      return '<div class="tz-stage"><div class="tz-seal" aria-hidden="true">🔒</div><p class="tz-big">Le résultat est scellé</p>' +
+        '<p class="tz-hint">Annoncez ce code de garantie aux personnes présentes avant de révéler :</p>' +
+        '<p class="tz-code">' + esc(guaranteeCode(st.current)) + '</p>' +
+        '<div class="tz-actions"><button type="button" class="tz-btn big" data-a="reveal">Révéler le résultat</button>' +
+        '<button type="button" class="tz-btn ghost" data-a="cancel">Annuler</button></div></div>';
+    }
+    // idle: the form
+    var opts = listOptions();
+    var h = '<div class="tz-modes" role="radiogroup" aria-label="Type de tirage">' +
+      modeTile('coin', '🪙', 'Pile ou face', 'Deux possibilités') +
+      modeTile('draw', '🎯', 'Dans une liste', 'Noms, équipes, cibles…') + '</div>';
+    h += '<label class="tz-field"><span>C’est pour quoi ? <em>(facultatif)</em></span>' +
+      '<input data-f="label" maxlength="120" placeholder="Ex. : barrage pour la 3e place" value="' + esc(st.label) + '"></label>';
+    if (st.mode === 'draw') {
+      h += '<label class="tz-field"><span>Les choix possibles <em>— un par ligne</em></span>' +
+        '<textarea data-f="optionsText" rows="5" placeholder="Équipe A&#10;Équipe B&#10;Équipe C">' + esc(st.optionsText) + '</textarea></label>' +
+        '<p class="tz-count">' + (opts.length < 2 ? 'Ajoutez au moins deux choix.' : opts.length + ' choix, chacun a la même chance.') + '</p>';
+    }
+    h += '<label class="tz-check"><input type="checkbox" data-f="sealFirst"' + (st.sealFirst ? ' checked' : '') + '> ' +
+      '<span>Afficher un code de garantie avant de révéler <em>(conseillé devant témoins)</em></span></label>';
+    h += '<button type="button" class="tz-btn big wide" data-a="start"' + (st.mode === 'draw' && opts.length < 2 ? ' disabled' : '') + '>' +
+      (st.sealFirst ? 'Sceller le tirage' : 'Tirer au sort') + '</button>';
+    if (st.error) h += '<p class="tz-error">' + esc(st.error) + '</p>';
+    return h;
+  }
+
+  function modeTile(mode, icon, title, sub) {
+    var on = st.mode === mode;
+    return '<button type="button" role="radio" aria-checked="' + on + '" class="tz-mode' + (on ? ' on' : '') + '" data-mode="' + mode + '">' +
+      '<span class="tz-mode-ic" aria-hidden="true">' + icon + '</span><b>' + title + '</b><small>' + sub + '</small></button>';
+  }
+
+  function stageVisual(rolling) {
+    var c = st.current;
+    if (c.mode === 'coin') {
+      var face = rolling ? '' : (c.result === 'HEADS' ? 'heads' : 'tails');
+      return '<div class="tz-coin ' + (rolling ? 'spin' : 'land-' + face) + '" aria-hidden="true"><span class="tz-coin-a">Pile</span><span class="tz-coin-b">Face</span></div>' +
+        (rolling ? '' : '<p class="tz-result">' + esc(word(c.result, c.mode)) + '</p>');
+    }
+    return '<div class="tz-reel"><span data-reel>' + esc(rolling ? c.options[0] : c.result) + '</span></div>' +
+      (rolling ? '' : '<p class="tz-sub">tiré au sort parmi ' + c.options.length + ' choix</p>');
+  }
+
+  function renderHistory() {
+    var h = '<div class="tz-side-head"><h3>Derniers tirages</h3>' +
+      (st.history.length ? '<button type="button" class="tz-link small" data-a="exportAll">Tout télécharger</button>' : '') + '</div>';
+    if (!st.history.length) return h + '<p class="tz-empty">Les tirages apparaîtront ici, conservés dans Ianseo' + (CFG.tournament ? ' pour cette compétition' : '') + '.</p>';
+    h += '<ul class="tz-list">' + st.history.slice(0, 12).map(function (p, i) {
+      return '<li><button type="button" data-detail="' + i + '"><b>' + esc(word(p.result, p.mode)) + '</b>' +
+        '<span>' + esc(p.label || (p.mode === 'coin' ? 'Pile ou face' : 'Tirage parmi ' + p.options.length + ' choix')) + '</span>' +
+        '<small>' + esc(when(p.revealedAt)) + '</small></button></li>';
+    }).join('') + '</ul>';
+    if (st.history.length > 12) h += '<p class="tz-empty">+ ' + (st.history.length - 12) + ' tirages plus anciens (dans « Tout télécharger »).</p>';
+    return h + '<button type="button" class="tz-link small danger" data-a="clear">Effacer l’historique</button>';
+  }
+
+  function renderPanel() {
+    var p = st.panel, body = '';
+    if (p.type === 'detail') {
+      var x = p.proof;
+      body = '<h3>' + esc(word(x.result, x.mode)) + '</h3>' +
+        '<p class="tz-sub">' + esc(x.label || (x.mode === 'coin' ? 'Pile ou face' : 'Tirage au sort')) + ' · ' + esc(when(x.revealedAt)) + '</p>' +
+        (x.mode === 'draw' ? '<p><b>Choix possibles :</b> ' + esc(x.options.join(', ')) + '</p>' : '') +
+        '<p><b>Code de garantie :</b> <span class="tz-code small">' + esc(guaranteeCode(x)) + '</span></p>' +
+        verifyBlock() +
+        '<div class="tz-actions"><button type="button" class="tz-btn" data-a="checkProof">Vérifier ce tirage</button>' +
+        '<button type="button" class="tz-btn ghost" data-a="downloadProof">Télécharger le justificatif</button></div>' +
+        '<details class="tz-tech"><summary>Détails techniques</summary><p>Le résultat est fixé au moment où le tirage est scellé : une valeur aléatoire secrète est enfermée sous une empreinte SHA-256 (le code de garantie en est le début). À la révélation, la valeur secrète est dévoilée et chacun peut recalculer le résultat.</p>' +
+        '<pre>' + esc(JSON.stringify(x, null, 2)) + '</pre></details>';
+    } else if (p.type === 'verify') {
+      body = '<h3>Vérifier un justificatif</h3><p class="tz-sub">Choisissez le fichier reçu (.json) ou collez son contenu. Ianseo refait le tirage de son côté et vous dit si le résultat est authentique.</p>' +
+        '<input type="file" accept=".json,application/json" data-f="verifyFile" class="tz-file">' +
+        '<textarea data-f="verifyText" rows="5" class="tz-mono" placeholder="…ou collez le justificatif ici"></textarea>' +
+        verifyBlock() +
+        '<div class="tz-actions"><button type="button" class="tz-btn" data-a="checkPasted">Vérifier</button></div>';
+    } else {
+      body = '<h3>Pourquoi c’est équitable</h3><ol class="tz-steps">' +
+        '<li><b>Le hasard vient de l’ordinateur</b>, pas d’une personne : chaque choix a exactement la même chance.</li>' +
+        '<li><b>Le résultat est fixé avant d’être montré.</b> Avec l’option « code de garantie », vous annoncez ce code à voix haute avant de révéler : si quelqu’un essayait de changer le résultat ensuite, le code ne correspondrait plus.</li>' +
+        '<li><b>Chaque tirage laisse un justificatif.</b> N’importe qui peut le vérifier plus tard depuis ce module (« Vérifiez-le » en bas de page).</li></ol>';
+    }
+    return '<div class="tz-overlay" data-a="closePanel"><div class="tz-panel" role="dialog" aria-modal="true" data-stop>' +
+      '<button type="button" class="tz-x" data-a="closePanel" aria-label="Fermer">×</button>' + body + '</div></div>';
+  }
+
+  function verifyBlock() {
+    var v = st.verifyResult;
+    if (!v) return '';
+    return v.ok ? '<p class="tz-ok">✓ Tirage authentique : le résultat est bien celui qui avait été scellé.</p>'
+      : '<p class="tz-bad">✕ Ce justificatif ne correspond pas à un tirage authentique.' + (v.message ? ' <small>(' + esc(v.message) + ')</small>' : '') + '</p>';
+  }
+
+  // ── Flow ────────────────────────────────────────────────────────────────
+  function animateThenShow() {
+    st.phase = 'rolling'; render();
+    var c = st.current, duration = reduceMotion ? 0 : (c.mode === 'coin' ? 1400 : 1800);
+    if (c.mode === 'draw' && !reduceMotion) {
+      var el = root.querySelector('[data-reel]'), i = 0, start = Date.now();
+      (function tick() {
+        var t = Date.now() - start;
+        if (t >= duration || !el) return;
+        el.textContent = c.options[i++ % c.options.length];
+        setTimeout(tick, 50 + Math.pow(t / duration, 3) * 260);
+      })();
+    }
+    setTimeout(function () { st.phase = 'done'; render(); }, duration);
+  }
+
+  function startDraw() {
+    st.error = '';
+    createCommitment(st.mode, st.label.trim(), st.optionsText).then(function (c) {
+      st.current = c;
+      if (st.sealFirst) { st.phase = 'sealed'; render(); } else { revealAndSave(); }
+    }).catch(function (e) { st.error = e.message; render(); });
+  }
+
+  function revealAndSave() {
+    reveal(st.current).then(function (r) {
+      st.current = r;
+      animateThenShow();
+      return api('save', { proof: JSON.stringify(proofOf(r)) }).then(function (res) {
+        if (res.ok) st.history = res.items;
+        else st.error = 'Le tirage est valable mais n’a pas pu être enregistré dans Ianseo : téléchargez son justificatif.';
+        if (st.phase === 'done') render();
+      });
+    }).catch(function (e) { st.error = e.message; st.phase = 'idle'; render(); });
+  }
+
+  function verify(text) {
+    api('verify', { proof: text }).then(function (res) {
+      st.verifyResult = { ok: !!res.ok, message: res.ok ? '' : (res.message || '') };
+      render();
+    });
+  }
+
+  // ── Events ──────────────────────────────────────────────────────────────
   root.addEventListener('input', function (e) {
     var f = e.target.getAttribute('data-f');
-    if (f && f !== 'verifyText') st[f] = e.target.value;
-    if (f === 'mode') render();
-  });
-  root.addEventListener('click', function (e) {
-    var a = e.target.closest('[data-a]');
-    if (!a) return;
-    var action = a.getAttribute('data-a');
-    st.error = ''; st.notice = '';
-    if (action === 'prepare') {
-      st.busy = true; render();
-      createCommitment(st.mode, st.label.trim(), st.optionsText).then(function (c) { st.current = c; })
-        .catch(function (err) { st.error = err.message; }).then(function () { st.busy = false; render(); });
-    } else if (action === 'reveal') {
-      st.busy = true; render();
-      reveal(st.current).then(function (r) {
-        st.current = r;
-        return api('save', { proof: JSON.stringify(proofOf(r)) }).then(function (res) {
-          if (!res.ok) st.error = res.message || 'Le tirage n’a pas pu être enregistré.';
-          else st.history = res.items;
-        });
-      }).catch(function (err) { st.error = err.message; }).then(function () { st.busy = false; render(); });
-    } else if (action === 'reset') {
-      st.current = null; render();
-    } else if (action === 'export') {
-      download((st.current.id || 'toss') + '.json', JSON.stringify(proofOf(st.current), null, 2));
-    } else if (action === 'exportAll') {
-      download('tirages.json', JSON.stringify(st.history, null, 2));
-    } else if (action === 'clear') {
-      if (!window.confirm('Vider l’historique des tirages de cette compétition ?')) return;
-      api('clear').then(function (res) { if (res.ok) st.history = []; render(); });
-    } else if (action === 'verify') {
-      var text = root.querySelector('[data-f="verifyText"]').value;
-      api('verify', { proof: text }).then(function (res) {
-        if (res.ok) st.notice = 'La preuve est valide : le résultat découle bien du tirage scellé.';
-        else st.error = res.message || 'Preuve invalide.';
-        render();
-      });
+    if (f === 'label') st.label = e.target.value;
+    if (f === 'optionsText') {
+      st.optionsText = e.target.value;
+      var n = listOptions().length, count = root.querySelector('.tz-count'), btn = root.querySelector('[data-a="start"]');
+      if (count) count.textContent = n < 2 ? 'Ajoutez au moins deux choix.' : n + ' choix, chacun a la même chance.';
+      if (btn) btn.disabled = n < 2;
     }
   });
+  root.addEventListener('change', function (e) {
+    var f = e.target.getAttribute('data-f');
+    if (f === 'sealFirst') { st.sealFirst = e.target.checked; render(); }
+    if (f === 'verifyFile' && e.target.files[0]) {
+      e.target.files[0].text().then(function (t) { root.querySelector('[data-f="verifyText"]').value = t; verify(t); });
+    }
+  });
+  root.addEventListener('click', function (e) {
+    var mode = e.target.closest('[data-mode]');
+    if (mode) { st.mode = mode.getAttribute('data-mode'); st.error = ''; render(); return; }
+    var d = e.target.closest('[data-detail]');
+    if (d) { st.panel = { type: 'detail', proof: st.history[+d.getAttribute('data-detail')] }; st.verifyResult = null; render(); return; }
+    var a = e.target.closest('[data-a]');
+    if (!a) return;
+    switch (a.getAttribute('data-a')) {
+      case 'start': startDraw(); break;
+      case 'reveal': revealAndSave(); break;
+      case 'cancel': st.current = null; st.phase = 'idle'; render(); break;
+      case 'again': st.current = null; st.phase = 'idle'; st.error = ''; render(); break;
+      case 'detailCurrent': st.panel = { type: 'detail', proof: proofOf(st.current) }; st.verifyResult = null; render(); break;
+      case 'openVerify': st.panel = { type: 'verify' }; st.verifyResult = null; render(); break;
+      case 'howItWorks': st.panel = { type: 'how' }; render(); break;
+      case 'closePanel': if (e.target === a || a.classList.contains('tz-x')) { st.panel = null; render(); } break;
+      case 'checkProof': verify(JSON.stringify(st.panel.proof)); break;
+      case 'checkPasted': verify(root.querySelector('[data-f="verifyText"]').value); break;
+      case 'downloadProof': download('justificatif-' + (st.panel.proof.id || 'tirage') + '.json', JSON.stringify(st.panel.proof, null, 2)); break;
+      case 'exportAll': download('tirages.json', JSON.stringify(st.history, null, 2)); break;
+      case 'clear':
+        if (!window.confirm('Effacer l’historique des tirages' + (CFG.tournament ? ' de cette compétition' : '') + ' ?')) return;
+        api('clear').then(function (res) { if (res.ok) st.history = []; render(); });
+        break;
+    }
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && st.panel) { st.panel = null; render(); } });
 
   api('history').then(function (res) { st.history = res.ok ? res.items : []; render(); });
   render();
