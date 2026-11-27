@@ -1,5 +1,13 @@
 # Changelog
 
+## Non publié - eArchery devient un vrai jeu, module autonome
+
+- Ajout de `standalone/earchery/` (0.2.0) : un vrai petit jeu de tir à l'arc pour le Compet+ Store,
+  installé dans `Modules/Custom/earchery/`.
+  - Trois niveaux, vent, arc à bander puis relâcher, médailles.
+  - Classement par niveau conservé dans `ModulesParameters`.
+  - Voir `standalone/earchery/README.md`.
+
 ## Non publié - Records et Contrôle des feuilles en modules autonomes
 
 - Ajout de `standalone/records/` (0.4.0) et `standalone/check-scorecard/` (0.3.0). Ce sont les
