@@ -192,6 +192,15 @@ function csc_set(int $tourId, int $id, string $part, bool $checked): array
         ? "UPDATE Qualifications SET QuConfirm = QuConfirm | $mask WHERE QuId=$id"
         : "UPDATE Qualifications SET QuConfirm = QuConfirm & ~$mask WHERE QuId=$id";
     safe_w_sql($sql);
+    // Checking distance by distance: once every distance is checked, the
+    // total is checked too (the scorecard is complete); unchecking a
+    // distance unchecks the total.
+    if ($part !== 'all' && $part !== 'total') {
+        $distMask = $ctx['fullMask'] & ~1;
+        safe_w_sql($checked
+            ? "UPDATE Qualifications SET QuConfirm = QuConfirm | 1 WHERE QuId=$id AND (QuConfirm & $distMask) = $distMask"
+            : "UPDATE Qualifications SET QuConfirm = QuConfirm & ~1 WHERE QuId=$id");
+    }
     return csc_get($tourId, $id);
 }
 

@@ -5,7 +5,14 @@ Module du Compet+ Store, installé tel quel dans `Modules/Custom/check-scorecard
 
 ## Pour l'utilisateur
 
-- Choix du **départ**, recherche (nom, club, cible) et filtres « À vérifier / Vérifiées / Toutes ».
+- Choix du **départ**, puis de **ce que l'on vérifie** :
+  - **Feuille complète** : un clic valide toute la feuille ;
+  - **Distance 1 · 18m**, **Distance 2**… : la liste, l'avancement et le bouton « Valider » ne
+    portent que sur cette distance, c'est la manière habituelle de contrôler.
+  - Quand toutes les distances d'une feuille sont validées, le total l'est aussi, et la feuille
+    est « Vérifiée ».
+- Recherche (nom, club, cible) et filtres « À vérifier / Vérifiées / Toutes ». Le départ et le
+  mode choisis sont mémorisés sur le poste.
 - Barre d'avancement : « 42 / 64 feuilles vérifiées ».
 - Une ligne par archer : cible, nom, catégorie et club, score de chaque distance, total.
   - Le bouton **Valider la feuille** valide toute la feuille ; « Annuler » revient en arrière.
