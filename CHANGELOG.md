@@ -1,5 +1,17 @@
 # Changelog
 
+## Non publié - Records et Contrôle des feuilles en modules autonomes
+
+- Ajout de `standalone/records/` (0.4.0) et `standalone/check-scorecard/` (0.3.0). Ce sont les
+  versions autonomes, pour le Compet+ Store, des modules Records et Contrôle des feuilles de marque.
+  - Elles s'installent dans `Modules/Custom/records/` et `Modules/Custom/check-scorecard/`, sans le
+    socle `core/`.
+  - Elles ont la même interface simple que le Tirage au sort.
+  - Elles utilisent les mêmes tables Ianseo, donc les données existantes sont reprises telles
+    quelles.
+- Records : un import ou un enregistrement ne renomme plus une liste existante. Le défaut existe
+  aussi dans `api/ianseo/records.service.php`, mais il n'y est pas corrigé.
+
 ## Non publié - premier module autonome pour le Compet+ Store
 
 - Ajout de `standalone/toss/` : le module Tirage au sort en version **autonome**. Il s'installe tel
