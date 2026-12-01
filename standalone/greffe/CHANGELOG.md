@@ -1,5 +1,15 @@
 # Changelog — Greffe
 
+## 0.1.2
+
+- **Corrigé : page bloquée sur « Chargement de la greffe… »** (signalé sur téléphone). Le script ne
+  montrait rien tant que les données n'étaient pas arrivées, et un échec restait invisible. Désormais :
+  - le script remplace le texte d'attente dès qu'il démarre ;
+  - la requête a un délai de 30 s, et tout échec s'affiche avec sa cause et un bouton « Réessayer »
+    (HTTP refusé, délai dépassé, réseau, erreur du script avec le navigateur utilisé) ;
+  - un filet dans la page signale au bout de 15 s un script qui n'a jamais démarré (non téléchargé,
+    navigateur trop ancien).
+
 ## 0.1.1
 
 - **Corrigé : ajout d'un tarif.**

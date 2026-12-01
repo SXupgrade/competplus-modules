@@ -6,6 +6,20 @@
   var G = window.GRF || {};
   var root = document.getElementById('grf-app');
   if (!root) return;
+  // The page's own text says "Chargement de la greffe…": replacing it at once shows the script runs.
+  root.innerHTML = '<p class="grf-muted">Chargement des données…</p>';
+
+  /** Anything that goes wrong before or while drawing is shown on screen, never a silent blank. */
+  function fail(message, retry) {
+    root.innerHTML = '<div class="grf-card" role="alert"><b>La greffe n’a pas pu s’afficher.</b><p style="margin:6px 0">' + esc(message) + '</p>'
+      + (retry ? '<button type="button" class="grf-btn" id="grf-retry">Réessayer</button>' : '') + '</div>';
+    var r = document.getElementById('grf-retry');
+    if (r) r.onclick = function () { root.innerHTML = '<p class="grf-muted">Chargement des données…</p>'; load(); };
+  }
+  window.addEventListener('error', function (e) {
+    if (!e.filename || e.filename.indexOf('greffe.js') < 0) return;
+    fail('Erreur du script : ' + e.message + ' (ligne ' + e.lineno + '). Navigateur : ' + navigator.userAgent, true);
+  });
 
   var METHODS = [['cash', 'Espèces'], ['card', 'Carte'], ['cheque', 'Chèque'], ['transfer', 'Virement'], ['other', 'Autre']];
   var DOC_LABELS = { licence: 'Licence', medical: 'Certificat médical' };
@@ -38,13 +52,19 @@
     var q = new URLSearchParams(params || {});
     q.set('action', action);
     if (action !== 'desk') q.set('token', G.token || '');
-    return fetch(G.api + '?' + q.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 30000) : null;
+    return fetch(G.api + '?' + q.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
       .then(function (res) {
+        clearTimeout(timer);
         return res.json().catch(function () {
           return { ok: false, message: 'Le serveur a refusé la requête (HTTP ' + res.status + ') : pare-feu de l’hébergeur, ou session Ianseo expirée (rechargez la page).' };
         });
       })
-      .catch(function () { return { ok: false, message: 'Serveur injoignable.' }; });
+      .catch(function (e) {
+        clearTimeout(timer);
+        return { ok: false, message: e && e.name === 'AbortError' ? 'Le serveur ne répond pas (plus de 30 secondes).' : 'Serveur injoignable (réseau ?).' };
+      });
   }
 
   function act(action, params, done) {
@@ -84,6 +104,10 @@
 
   // ── Rendering ────────────────────────────────────────────────────────────
   function render() {
+    try { draw(); } catch (e) { fail('Erreur d’affichage : ' + (e && e.message) + '. Navigateur : ' + navigator.userAgent, true); }
+  }
+
+  function draw() {
     var d = state.desk;
     if (!G.hasTournament) { root.innerHTML = '<p>Ouvrez d’abord une compétition dans Ianseo.</p>'; return; }
     if (!d) { root.innerHTML = '<p class="grf-muted">Chargement…</p>'; return; }
@@ -455,9 +479,11 @@
 
   window.addEventListener('beforeunload', function (e) { if (state.dirty) { e.preventDefault(); e.returnValue = ''; } });
 
-  if (!G.hasTournament) { render(); return; }
-  call('desk').then(function (res) {
-    if (!res.ok) { root.innerHTML = '<p class="grf-flag bad">' + esc(res.message || 'Erreur.') + '</p>'; return; }
-    state.desk = res.desk; render();
-  });
+  function load() {
+    call('desk').then(function (res) {
+      if (!res.ok) { fail(res.message || 'Erreur.', true); return; }
+      state.desk = res.desk; render();
+    });
+  }
+  if (!G.hasTournament) render(); else load();
 })();
