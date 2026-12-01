@@ -1,5 +1,20 @@
 # Changelog
 
+## Non publié - Greffe, module autonome
+
+- Ajout de `standalone/greffe/` (0.1.0) : la greffe d'une compétition dans Ianseo, sans Compet+.
+  Elle s'installe dans `Modules/Custom/greffe/`, menu **Modules ▸ Greffe**.
+  - Guichet par club : on coche un archer entier ou un seul départ, avec le dégressif par rang de
+    départ ; moyen de paiement, avoir de club, annulation.
+  - Accueil : présence, pièces, exonération.
+  - Tarifs et réglages.
+  - Bilan financier à l'écran, en CSV et en PDF ; factures numérotées en PDF.
+  - Même caisse que Compet+ et Quiver+ : mêmes enregistrements `CompetPlusGreffe`, mêmes marques
+    Ianseo, même calcul (`lib/Ledger.php` copié de Compet+ par `tools/sync-ledger.sh` ; la dérive est
+    détectée par `tests/check-ledger.sh`).
+  - Paiement départ par départ : nécessite la version de Compet+ qui comprend `allocations[].entryId`.
+  - Voir `standalone/greffe/README.md`.
+
 ## Non publié - eArchery devient un vrai jeu, module autonome
 
 - Ajout de `standalone/earchery/` (0.2.0) : un vrai petit jeu de tir à l'arc pour le Compet+ Store,
