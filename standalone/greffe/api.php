@@ -62,7 +62,9 @@ try {
             grf_exempt($tid, $q('key'), $q('on') === '1');
             break;
         case 'config':
-            $cfg = json_decode($q('config'), true);
+            // Sent as base64url JSON: shared-hosting firewalls reject braces and quotes in a URL.
+            $raw = $q('cfg') !== '' ? base64_decode(strtr($q('cfg'), '-_', '+/'), true) : $q('config');
+            $cfg = is_string($raw) ? json_decode($raw, true) : null;
             if (!is_array($cfg)) {
                 throw new InvalidArgumentException('Réglages illisibles.');
             }

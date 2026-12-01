@@ -1,5 +1,23 @@
 # Changelog — Greffe
 
+## 0.1.1
+
+- **Corrigé : ajout d'un tarif.**
+  - Le nouveau tarif s'ajoutait en bas de la liste, sans signe visible ; il apparaît maintenant en
+    tête, curseur dans son nom.
+  - Les réglages partaient en JSON dans l'adresse de la requête, ce que les pare-feux
+    d'hébergeurs refusent souvent (accolades, guillemets). Ils partent maintenant encodés
+    (base64url).
+  - Un refus du serveur affiche son code HTTP au lieu de « réponse inattendue ».
+  - « Enregistrer » prend en compte le champ en cours de saisie.
+- **Écran plus dense.**
+  - Titre, onglets et chiffres clés sur une seule ligne ; la pastille « Même caisse… » est retirée.
+  - Guichet : une ligne par archer (départs, accueil, montant). Exonération, facture individuelle et
+    note sont dans un menu « ⋯ », et les paiements du club dans une section repliable.
+  - Tarifs : un tableau éditable au lieu de grandes cartes.
+  - Les aides sont dans des bulles « ? » discrètes et dans les infobulles, plus en phrases à l'écran.
+- **Nouveau : note par archer** (menu « ⋯ »), la même que dans Compet+ et Quiver+.
+
 ## 0.1.0
 
 Première version.
