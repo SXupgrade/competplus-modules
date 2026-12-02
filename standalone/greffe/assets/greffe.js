@@ -26,10 +26,10 @@
   var STATUS = { due: 'À payer', partial: 'Partiel', paid: 'Payé', free: 'Gratuit', exempt: 'Exonéré' };
   var HELP = {
     desk: 'Cochez un archer pour tous ses départs, ou un seul départ, puis encaissez en bas. Le 2e départ d’un archer prend le 2e prix de son tarif (par licence, même avec un autre arc). Un club qui paie plus que le dû garde un avoir.',
-    tariffs: 'Un prix par départ, dans l’ordre où l’archer tire ; le dernier prix vaut pour les départs suivants. Armes, classes, âges : vide = tous ; « U18* » = toutes les classes qui commencent par U18. Le tarif le plus précis l’emporte. Sans tarif : grille de prix d’Ianseo (Accréditation › Tarifs).',
+    tariffs: 'Un prix par départ, dans l’ordre où l’archer tire ; le dernier prix vaut pour les départs suivants. Classes : par âge de début de classe (bornes), ou une liste de codes (« U18* » = toutes les classes qui commencent par U18) ; armes : vide = toutes. Le tarif le plus précis l’emporte. Sans tarif : grille de prix d’Ianseo (Accréditation › Tarifs).',
     docs: 'Pièces à cocher à l’accueil. « Obligatoire » : signalée en orange tant qu’elle manque.',
     invoices: 'Numérotation commune avec Compet+ : une seule suite de factures par compétition.',
-    wizard: 'Proposé d’après l’âge des classes de la compétition (Ianseo › Divisions et classes) : 1 à 19 ans = Jeune, 20 ans et plus = Adulte ; une classe qui couvre les deux (ex. Découverte 1–127 ans) a son propre tarif. Tout reste modifiable ensuite dans Tarifs et réglages.',
+    wizard: 'Chaque tarif prend les classes dont l’âge de début (Ianseo › Divisions et classes) est entre les deux bornes. Proposé : Jeune = classes débutant à 18 ans ou avant (Découverte 1–127 comprise), Adulte = à partir de 19 ans. Tout reste modifiable ensuite dans Tarifs et réglages.',
     report: 'Encaissé = somme des paiements non annulés. Avoirs = trop-perçus (club ou archer). Exonérations = prix non demandé aux archers exonérés.'
   };
 
@@ -263,8 +263,9 @@
       var ex = [1, 2, 3].map(function (n) { var rk = t.ranks || [0]; return Number(rk[Math.min(n, rk.length) - 1]) || 0; });
       return '<tr' + (t._new ? ' class="new"' : '') + '><td class="name"><input class="grf-input" data-tf="' + i + ':label" aria-label="Nom du tarif" value="' + esc(t.label) + '"' + ro + '></td>'
         + '<td><input class="grf-input" data-tf="' + i + ':divisions" placeholder="toutes" aria-label="Armes" value="' + esc((t.divisions || []).join(', ')) + '"' + ro + '></td>'
-        + '<td><input class="grf-input" data-tf="' + i + ':classes" placeholder="toutes" aria-label="Classes" value="' + esc((t.classes || []).join(', ')) + '"' + ro + '></td>'
-        + '<td><input class="grf-input" data-tf="' + i + ':ageClasses" placeholder="toutes" aria-label="Catégories d’âge" value="' + esc((t.ageClasses || []).join(', ')) + '"' + ro + '></td>'
+        + '<td><span class="grf-ages"><input class="grf-input num" data-tf="' + i + ':ageMin" inputmode="numeric" placeholder="—" aria-label="Âge de début de classe minimal" value="' + (t.ageMin == null ? '' : t.ageMin) + '"' + ro + '> à '
+        + '<input class="grf-input num" data-tf="' + i + ':ageMax" inputmode="numeric" placeholder="—" aria-label="Âge de début de classe maximal" value="' + (t.ageMax == null ? '' : t.ageMax) + '"' + ro + '></span></td>'
+        + '<td id="grf-tf-classes-' + i + '">' + (hasBounds(t) ? classChips(tariffClasses(t)) : '<input class="grf-input" data-tf="' + i + ':classes" placeholder="toutes" aria-label="Classes" value="' + esc(tariffClasses(t).join(', ')) + '"' + ro + '>') + '</td>'
         + '<td><div class="grf-ranks" title="3 départs : ' + eur(ex[0] + ex[1] + ex[2]) + '">' + ranks
         + (G.canWrite ? '<button type="button" class="grf-btn icon" data-rank-add="' + i + '" title="Ajouter un prix">+</button>' + (t.ranks.length > 1 ? '<button type="button" class="grf-btn icon" data-rank-del="' + i + '" title="Retirer le dernier prix">−</button>' : '') : '') + '</div></td>'
         + '<td class="r">' + (G.canWrite ? '<button type="button" class="grf-btn icon" data-tf-del="' + i + '" title="Supprimer ce tarif" aria-label="Supprimer le tarif ' + esc(t.label) + '">✕</button>' : '') + '</td></tr>';
@@ -279,7 +280,7 @@
     return '<div class="grf-card"><div class="grf-sec"><h3>Tarifs</h3>' + help('tariffs')
       + (acc.length ? '<small class="grf-muted">Sans tarif : grille Ianseo (' + acc.map(function (a) { return esc(a.divClass) + ' ' + eur(a.priceCents); }).join(', ') + ')</small>' : '')
       + (G.canWrite ? '<button type="button" class="grf-btn ghost" data-wz="open" style="margin-left:auto">Assistant</button><button type="button" class="grf-btn" data-tf-add="1" style="margin-left:0">+ Tarif</button>' : '') + '</div>'
-      + '<div class="grf-tbl grf-tariffs"><table><thead><tr><th>Nom</th><th>Armes</th><th>Classes</th><th>Âges</th><th>Prix par départ (€)</th><th></th></tr></thead><tbody>'
+      + '<div class="grf-tbl grf-tariffs"><table><thead><tr><th>Nom</th><th>Armes</th><th title="Âge de début de la classe (Ianseo › Divisions et classes). Vide = classes saisies à la main.">Classes débutant de … à … ans</th><th>Classes</th><th>Prix par départ (€)</th><th></th></tr></thead><tbody>'
       + (rows || '<tr><td colspan="6" class="grf-muted">Aucun tarif : chaque départ prend le prix de la grille Ianseo.</td></tr>') + '</tbody></table></div></div>'
       + '<div class="grf-settings"><div class="grf-card grf-form"><div class="grf-sec grf-label">Pièces à l’accueil ' + help('docs')
       + (G.canWrite ? '<button type="button" class="grf-btn ghost" data-doc-add="1">+ Pièce</button>' : '') + '</div>' + docs
@@ -295,34 +296,33 @@
   }
 
   // ── Set-up wizard ────────────────────────────────────────────────────────
-  // Proposed from the ages of the competition's classes (Ianseo: Divisions × Classes):
-  // 1–19 years = "Jeune", 20 years and more = "Adulte"; a class whose range spans both
-  // (typically "Découverte", 1–127) gets a tariff of its own, named after it.
-  var YOUTH_MAX = 19;
+  // A tariff can cover the classes whose *start* age (Ianseo: Divisions × Classes, ClAgeFrom) lies
+  // between two bounds. The start age, not the end: the season's age limits shift with the period
+  // of the year (U21 ends at 19 or 20), while "starts at 18 or before" stays true. Proposed:
+  // Jeune = classes starting at 18 or before (Découverte 1–127 included), Adulte = 19 and after.
+  var AGE_MAX = 127; // Ianseo stores ages as a signed tinyint
 
-  function commonName(classes) {
-    var labels = classes.map(function (c) { return c.label || c.id; });
-    if (labels.length === 1) return labels[0];
-    var words = labels[0].split(/\s+/), shared = [];
-    for (var i = 0; i < words.length; i++) {
-      if (labels.every(function (l) { return l.split(/\s+/)[i] === words[i]; })) shared.push(words[i]); else break;
-    }
-    return shared.length ? shared.join(' ') : labels.join(' / ');
+  function hasBounds(t) { return t.ageMin != null || t.ageMax != null; }
+  function classesBetween(min, max) {
+    var lo = min == null ? 0 : min, hi = max == null ? AGE_MAX : max;
+    return (state.desk.classes || []).filter(function (c) { return c.from >= lo && c.from <= hi; }).map(function (c) { return c.id; });
+  }
+  var NO_CLASS = '#AUCUNE'; // stored for a bounded tariff without any class: matches nobody (an empty list would match everyone)
+  function tariffClasses(t) { return hasBounds(t) ? classesBetween(t.ageMin, t.ageMax) : (t.classes || []).filter(function (id) { return id !== NO_CLASS; }); }
+  function parseAge(v) { var n = parseInt(String(v).trim(), 10); return isFinite(n) ? Math.max(0, Math.min(AGE_MAX, n)) : null; }
+  function classChips(ids) {
+    var byId = {}; (state.desk.classes || []).forEach(function (c) { byId[c.id] = c; });
+    if (!ids.length) return '<span class="grf-muted">aucune classe</span>';
+    return ids.map(function (id) {
+      var c = byId[id] || { label: id, from: '?', to: '?', entries: 0 };
+      return '<span class="grf-tag" title="' + esc(c.label + ' · ' + c.from + '–' + c.to + ' ans · ' + plural(c.entries, 'archer', 'archers')) + '">' + esc(id) + '</span>';
+    }).join(' ');
   }
 
   function proposeTariffs(classes) {
     if (!classes.length) return [{ label: 'Tarif unique', classes: [], price: 1000 }];
-    var young = [], adult = [], others = [], groups = {};
-    classes.forEach(function (c) {
-      if (c.from >= 1 && c.to <= YOUTH_MAX) young.push(c);
-      else if (c.from > YOUTH_MAX) adult.push(c);
-      else { var k = c.from + '-' + c.to; if (!groups[k]) { groups[k] = []; others.push(groups[k]); } groups[k].push(c); }
-    });
-    var list = [];
-    if (young.length) list.push({ label: 'Jeune', classes: young.map(function (c) { return c.id; }), price: 800 });
-    if (adult.length) list.push({ label: 'Adulte', classes: adult.map(function (c) { return c.id; }), price: 1000 });
-    others.forEach(function (g) { list.push({ label: commonName(g), classes: g.map(function (c) { return c.id; }), price: 800 }); });
-    return list;
+    return [{ label: 'Jeune', ageMin: 0, ageMax: 18, classes: [], price: 800 }, { label: 'Adulte', ageMin: 19, ageMax: AGE_MAX, classes: [], price: 1000 }]
+      .filter(function (t) { return classesBetween(t.ageMin, t.ageMax).length; });
   }
 
   function initWizard() {
@@ -352,20 +352,18 @@
     var body = '';
     if (wz.step === 1) {
       var covered = {};
-      wz.tariffs.forEach(function (t) { t.classes.forEach(function (id) { covered[id] = true; }); });
+      wz.tariffs.forEach(function (t) { tariffClasses(t).forEach(function (id) { covered[id] = true; }); });
       var missing = (d.classes || []).filter(function (c) { return !covered[c.id]; });
       body = (wz.replacing ? '<p class="grf-flag bad" style="display:inline-block">Remplace les tarifs actuels</p>' : '')
-        + '<div class="grf-tbl"><table class="grf-wz-tariffs"><thead><tr><th>Tarif</th><th>1er départ (€)</th>' + (wz.reduction.on ? '<th>Départs suivants</th>' : '') + '<th>Classes</th><th></th></tr></thead><tbody>'
+        + '<div class="grf-tbl"><table class="grf-wz-tariffs"><thead><tr><th>Tarif</th><th title="Âge de début de la classe (Ianseo › Divisions et classes)">Classes débutant de … à … ans</th><th>1er départ (€)</th>' + (wz.reduction.on ? '<th>Départs suivants</th>' : '') + '<th>Classes</th><th></th></tr></thead><tbody>'
         + wz.tariffs.map(function (t, i) {
-          var chips = t.classes.map(function (id) {
-            var c = byId[id] || { label: id, from: '?', to: '?', entries: 0 };
-            return '<span class="grf-tag" title="' + esc(c.label + ' · ' + c.from + '–' + c.to + ' ans · ' + plural(c.entries, 'archer', 'archers')) + '">' + esc(id) + '</span>';
-          }).join(' ');
           var r = wizardRanks(t, wz);
           return '<tr><td><input class="grf-input" data-wz-label="' + i + '" aria-label="Nom du tarif" value="' + esc(t.label) + '"></td>'
+            + '<td><span class="grf-ages"><input class="grf-input num" data-wz-agemin="' + i + '" inputmode="numeric" aria-label="Âge de début minimal" placeholder="0" value="' + (t.ageMin == null ? '' : t.ageMin) + '"> à '
+            + '<input class="grf-input num" data-wz-agemax="' + i + '" inputmode="numeric" aria-label="Âge de début maximal" placeholder="' + AGE_MAX + '" value="' + (t.ageMax == null ? '' : t.ageMax) + '"></span></td>'
             + '<td><input class="grf-input num" data-wz-price="' + i + '" inputmode="decimal" aria-label="Prix du 1er départ" style="width:80px;text-align:right" value="' + (t.price / 100).toFixed(2).replace('.', ',') + '"></td>'
             + (wz.reduction.on ? '<td class="num grf-muted">' + eur(r[1]) + '</td>' : '')
-            + '<td>' + (t.classes.length ? chips : '<input class="grf-input" data-wz-classes="' + i + '" placeholder="codes, ex. U18H, U18F (vide = tous)" value="' + esc(t.typed || '') + '">') + '</td>'
+            + '<td id="grf-wz-chips-' + i + '">' + classChips(tariffClasses(t)) + '</td>'
             + '<td class="r"><button type="button" class="grf-btn icon" data-wz-del="' + i + '" title="Retirer ce tarif">✕</button></td></tr>';
         }).join('') + '</tbody></table></div>'
         + (missing.length ? '<p class="grf-muted">Classes sans tarif : ' + missing.map(function (c) { return '<span class="grf-tag" title="' + esc(c.label) + '">' + esc(c.id) + '</span>'; }).join(' ') + '</p>' : '')
@@ -403,8 +401,9 @@
       ? { tariffs: c.tariffs || [], documents: c.documents || [], requireDocuments: !!c.requireDocuments, organizer: c.organizer || {}, invoicePrefix: c.invoicePrefix || '', setupDone: true }
       : {
         tariffs: wz.tariffs.filter(function (t) { return t.label.trim(); }).map(function (t) {
-          var classes = t.classes.length ? t.classes : String(t.typed || '').split(',').map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
-          return { label: t.label.trim(), divisions: [], classes: classes, ageClasses: [], ranks: wizardRanks(t, wz) };
+          var out = { label: t.label.trim(), divisions: [], classes: tariffClasses(t), ageClasses: [], ranks: wizardRanks(t, wz) };
+          if (hasBounds(t)) { out.ageMin = t.ageMin; out.ageMax = t.ageMax; }
+          return out;
         }),
         documents: wz.documents, requireDocuments: wz.requireDocuments, organizer: wz.organizer, invoicePrefix: wz.invoicePrefix, setupDone: true
       };
@@ -503,7 +502,7 @@
       if (ds.wz === 'skip') { if (wz.replacing) { state.wizard = null; render(); } else finishWizard(true); return; }
       if (ds.wz === 'finish') { finishWizard(false); return; }
       if (ds.wzDel != null) { wz.tariffs.splice(+ds.wzDel, 1); render(); return; }
-      if (ds.wzAdd) { wz.tariffs.push({ label: 'Nouveau tarif', classes: [], price: 800 }); render(); return; }
+      if (ds.wzAdd) { wz.tariffs.push({ label: 'Nouveau tarif', ageMin: null, ageMax: null, classes: [], price: 800 }); render(); return; }
       if (ds.wzDocdel != null) { wz.documents.splice(+ds.wzDocdel, 1); render(); return; }
       if (ds.wzDocadd) { wz.documents.push({ id: '', label: 'Nouvelle pièce', required: false }); render(); return; }
       return;
@@ -564,7 +563,14 @@
     if (!dr) return;
     if (ds.tf) {
       var parts = ds.tf.split(':'), t = dr.tariffs[+parts[0]];
-      t[parts[1]] = parts[1] === 'label' ? el.value : el.value.split(',').map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
+      if (parts[1] === 'ageMin' || parts[1] === 'ageMax') {
+        var had = hasBounds(t);
+        t[parts[1]] = parseAge(el.value);
+        // Bounds on / off switch the classes cell between computed chips and a typed list.
+        if (had !== hasBounds(t)) { state.dirty = true; render(); return; }
+        var cell = document.getElementById('grf-tf-classes-' + parts[0]);
+        if (cell && hasBounds(t)) cell.innerHTML = classChips(tariffClasses(t));
+      } else t[parts[1]] = parts[1] === 'label' ? el.value : el.value.split(',').map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
     } else if (ds.rank) {
       var rp = ds.rank.split(':'); var v = Math.round(parseFloat(el.value.replace(',', '.')) * 100);
       if (!isFinite(v) || v < 0) { toast('Prix invalide.', true); render(); return; }
@@ -602,7 +608,13 @@
       if (dsw.wzPrice != null) { if (okCents) wz.tariffs[+dsw.wzPrice].price = cents; }
       else if (el.id === 'grf-wz-redamt') { if (okCents) wz.reduction.amount = cents; }
       else if (dsw.wzLabel != null) wz.tariffs[+dsw.wzLabel].label = el.value;
-      else if (dsw.wzClasses != null) wz.tariffs[+dsw.wzClasses].typed = el.value;
+      else if (dsw.wzAgemin != null || dsw.wzAgemax != null) {
+        var ti = +(dsw.wzAgemin != null ? dsw.wzAgemin : dsw.wzAgemax), tw = wz.tariffs[ti];
+        tw[dsw.wzAgemin != null ? 'ageMin' : 'ageMax'] = parseAge(el.value);
+        if (tw.ageMin == null && tw.ageMax == null) { tw.ageMin = null; tw.ageMax = null; }
+        var cell = document.getElementById('grf-wz-chips-' + ti);
+        if (cell) cell.innerHTML = classChips(tariffClasses(tw)); // updated in place, no re-render while typing
+      }
       else if (dsw.wzDocl != null) wz.documents[+dsw.wzDocl].label = el.value;
       else if (dsw.wzOrg) wz.organizer[dsw.wzOrg] = el.value;
       else if (el.id === 'grf-wz-prefix') wz.invoicePrefix = el.value;

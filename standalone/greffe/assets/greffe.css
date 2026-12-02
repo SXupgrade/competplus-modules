@@ -180,3 +180,5 @@
 .grf-wz-row { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
 .grf-wz-check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
 .grf-wz-nav { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--g-line); padding-top: 10px; }
+.grf-ages { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; color: var(--g-muted); font-size: 12.5px; }
+.grf .grf-ages .grf-input { width: 52px; min-width: 52px; text-align: right; }

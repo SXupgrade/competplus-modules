@@ -1,5 +1,21 @@
 # Changelog — Greffe
 
+## 0.3.0
+
+- **Tarifs par âge de début de classe.** Un tarif peut prendre « les classes qui débutent de … à … ans »
+  (`ClAgeFrom`, Ianseo › Divisions et classes). Ses classes se calculent toutes seules, dans
+  l'assistant comme dans Tarifs et réglages. On se fonde sur l'âge de début et non de fin, parce
+  que la fin varie selon la période de la saison (U21 jusqu'à 19 ou 20 ans).
+  - Le serveur recalcule la liste depuis Ianseo à chaque enregistrement et la stocke en codes de
+    classe : Compet+ et Quiver+ facturent pareil.
+  - Si des tarifs se chevauchent, le plus étroit est enregistré en premier et l'emporte (Senior 3
+    60–127 passe devant Adulte 19–127).
+  - Un tarif à bornes qui ne couvre aucune classe ne s'applique à personne, au lieu de s'appliquer
+    à tout le monde.
+- **Assistant : nouvelle règle.** Il propose Jeune pour les classes qui débutent à 18 ans ou avant
+  (Découverte 1–127 comprise) et Adulte pour celles qui débutent à 19 ans ou après. Il n'y a plus
+  de tarif séparé par classe.
+
 ## 0.2.0
 
 - **Assistant de mise en route** : il s'ouvre quand la compétition n'a aucun tarif, et on peut le

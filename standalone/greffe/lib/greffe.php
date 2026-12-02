@@ -19,6 +19,7 @@ use CompetplusModules\Greffe\Ledger;
 require_once __DIR__ . '/Ledger.php';
 
 const GRF_MODULE = 'CompetPlusGreffe';
+const GRF_NO_CLASS = '#AUCUNE'; // never a class code (ClId is at most 6 characters)
 const GRF_DEFAULT_DOCUMENTS = [['id' => 'licence', 'label' => '', 'required' => true], ['id' => 'medical', 'label' => '', 'required' => false]];
 const GRF_DOCUMENT_LABELS = ['licence' => 'Licence', 'medical' => 'Certificat médical'];
 const GRF_METHOD_LABELS = ['cash' => 'Espèces', 'card' => 'Carte', 'cheque' => 'Chèque', 'transfer' => 'Virement', 'other' => 'Autre'];
@@ -389,13 +390,14 @@ function grf_save_config(int $tid, array $in): array
     $current = grf_bundle($tid)['config'];
     $list = fn($v) => array_values(array_filter(array_map(fn($s) => mb_substr(strtoupper(trim((string)$s)), 0, 12), is_array($v) ? $v : explode(',', (string)$v)), 'strlen'));
     $tariffs = [];
+    $classes = null;
     foreach (is_array($in['tariffs'] ?? null) ? $in['tariffs'] : [] as $t) {
         $ranks = array_values(array_map(fn($c) => max(0, (int)round((float)$c)), is_array($t['ranks'] ?? null) ? $t['ranks'] : []));
         $label = mb_substr(trim((string)($t['label'] ?? '')), 0, 40);
         if ($label === '' || !$ranks) {
             throw new InvalidArgumentException('Chaque tarif a besoin d’un nom et d’au moins un prix.');
         }
-        $tariffs[] = [
+        $tariff = [
             'id' => preg_replace('/[^A-Za-z0-9_-]/', '', (string)($t['id'] ?? '')) ?: grf_record_id(),
             'label' => $label,
             'divisions' => $list($t['divisions'] ?? []),
@@ -403,7 +405,30 @@ function grf_save_config(int $tid, array $in): array
             'ageClasses' => $list($t['ageClasses'] ?? []),
             'ranks' => array_slice($ranks, 0, 10),
         ];
+        // Bounds on the classes' start age (ClAgeFrom): the class list is recomputed here, from
+        // Ianseo, and stored as plain codes so Compet+ and Quiver+ price exactly the same.
+        $age = fn($v) => ($v === null || $v === '' || !is_numeric($v)) ? null : max(0, min(127, (int)$v));
+        $min = $age($t['ageMin'] ?? null);
+        $max = $age($t['ageMax'] ?? null);
+        if ($min !== null || $max !== null) {
+            $classes ??= grf_classes($tid);
+            $lo = $min ?? 0;
+            $hi = $max ?? 127;
+            $tariff['ageMin'] = $min;
+            $tariff['ageMax'] = $max;
+            $tariff['classes'] = array_values(array_map(fn($c) => $c['id'], array_filter($classes, fn($c) => $c['from'] >= $lo && $c['from'] <= $hi)));
+            // No class in range: an empty list would mean "everyone" to the ledger. A code no
+            // Ianseo class can have keeps the tariff out of the way until a class fits.
+            if (!$tariff['classes']) {
+                $tariff['classes'] = [GRF_NO_CLASS];
+            }
+        }
+        $tariffs[] = $tariff;
     }
+    // Overlapping tariffs (Adulte 19–127 and Senior 3 60–127): the shared ledger takes the first
+    // one in the list among equally specific tariffs, so store the narrowest first (fewest classes;
+    // a tariff without classes covers everyone and goes last). usort is stable since PHP 8.
+    usort($tariffs, fn($a, $b) => ($a['classes'] ? count($a['classes']) : PHP_INT_MAX) <=> ($b['classes'] ? count($b['classes']) : PHP_INT_MAX));
     $documents = [];
     foreach (is_array($in['documents'] ?? null) ? $in['documents'] : [] as $d) {
         $label = mb_substr(trim((string)($d['label'] ?? '')), 0, 40);

@@ -15,12 +15,13 @@ Menu **Modules ▸ Greffe**.
 
 À la première ouverture, si la compétition n'a aucun tarif, un assistant en trois étapes s'ouvre.
 On peut le relancer depuis « Tarifs et réglages ».
-1. **Tarifs**, proposés d'après l'âge des classes d'Ianseo :
-   - Jeune, 8 € : classes entre 1 et 19 ans ;
-   - Adulte, 10 € : classes à partir de 20 ans ;
-   - un tarif à 8 € au nom de chaque classe qui chevauche les deux, comme Découverte (1 à 127 ans).
+1. **Tarifs**, d'après l'**âge de début** des classes d'Ianseo (`ClAgeFrom`). La fin d'une classe
+   varie selon la période de la saison (U21 jusqu'à 19 ou 20 ans), son début non. Proposition :
+   - Jeune, 8 € : classes qui débutent à 18 ans ou avant, Découverte 1–127 comprise ;
+   - Adulte, 10 € : classes qui débutent à 19 ans ou après.
 
-   Une réduction pour chaque départ supplémentaire peut s'y ajouter.
+   Une réduction pour chaque départ supplémentaire peut s'y ajouter. D'autres tarifs « de … à …
+   ans » s'ajoutent : le plus étroit l'emporte en cas de chevauchement.
 2. **Pièces à l'accueil.**
 3. **Factures** (organisateur pré-rempli avec le club organisateur d'Ianseo).
 
@@ -37,8 +38,9 @@ On peut le relancer depuis « Tarifs et réglages ».
 - Un archer correspond à une licence (`EnCode`). Ses départs sont rangés dans l'ordre du tir. Le
   1er départ coûte le 1er prix de son tarif, le 2e le 2e prix, etc. Le dernier prix vaut pour les
   suivants. Un changement d'arc ne remet pas le compte à zéro.
-- Un tarif s'applique selon l'arme, la classe et la catégorie d'âge. `U18*` désigne toutes les
-  classes qui commencent par U18. Le tarif le plus précis l'emporte. Sans tarif, le prix vient de la
+- Un tarif s'applique selon l'arme et la classe. Les classes viennent soit de bornes sur l'âge de
+  début de classe (recalculées à chaque enregistrement), soit d'une liste de codes ; `U18*`
+  désigne toutes les classes qui commencent par U18. Le tarif le plus précis l'emporte. Sans tarif, le prix vient de la
   grille Ianseo (*Accréditation › Tarifs*).
 - Un paiement est réparti **départ par départ** (`allocations[].entryId`). Ianseo marque « payé »
   (AccEntries, opération 3) chaque départ réglé. Les paiements plus anciens, sans départ précisé,
