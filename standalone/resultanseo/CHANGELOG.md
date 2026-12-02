@@ -1,5 +1,19 @@
 # Changelog — Result'Anseo
 
+## 0.4.0
+
+- **Édition classement par épreuve**, et non plus par arme × classe. Les épreuves sont celles
+  d'Ianseo (`Events`, archers dans `Individuals`) : une épreuve qui réunit plusieurs classes
+  (« U13-U15 Femme Arc à Poulies ») forme un seul classement, dans l'ordre des épreuves d'Ianseo.
+  Le filtre « Catégories » devient « Épreuves ». Une colonne Cat. donne la catégorie de chaque
+  archer, à l'écran, en PDF et en CSV.
+- Classement général d'une épreuve entière : rang d'Ianseo (`IndRank`, avec ses départages).
+  Avec un filtre (région, département, départs) : rangs recalculés dans la sélection, comme avant.
+- Les engagements hors de toute épreuve sont signalés sous le classement.
+- **Tireurs à égalité** : regroupés par épreuve, eux aussi.
+- Liens : « Classement Ianseo » ouvre le classement par épreuve d'Ianseo
+  (`Qualification/PrnIndividualAbs.php`) ; Listes propose les deux classements d'Ianseo.
+
 ## 0.3.0
 
 - **Nouveau nom : Result'Anseo**, identifiant `resultanseo` (dossier `Modules/Custom/resultanseo/`,

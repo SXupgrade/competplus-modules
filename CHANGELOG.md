@@ -2,14 +2,15 @@
 
 ## Non publié - Result'Anseo, module autonome
 
-- Ajout de `standalone/resultanseo/` (0.3.0) : l'ergonomie des anciens logiciels de résultats des clubs,
+- Ajout de `standalone/resultanseo/` (0.4.0) : l'ergonomie des anciens logiciels de résultats des clubs,
   branchée sur Ianseo. Il s'installe dans `Modules/Custom/resultanseo/` et a sa propre entrée
   **Result'Anseo** dans la barre de menus d'Ianseo, avec les écrans du module en sous-menus.
   Ouvrir une compétition depuis le module y ramène, compétition ouverte.
   - Menu par étape, tuiles, raccourcis F4 / F5 / F6 / F10, double-clic.
   - Écrans : Concours, Jury – Arbitres – Entraîneurs, Engagements (recherche dans la base des
     licences), génération et affectation des cibles, saisie des résultats, tireurs à égalité,
-    édition du classement (général, régional, départemental ; PDF et CSV), liens vers Ianseo.
+    édition du classement par épreuve Ianseo (général, régional, départemental ; PDF et CSV),
+    liens vers Ianseo.
   - Tout est écrit dans les tables d'Ianseo, par ses propres fonctions quand elles existent
     (`saveField()`, `updateSession()`, `deleteArcher()`, recalcul des classements de
     `UpdateQuals.php`). Le module ne garde aucune donnée à lui.

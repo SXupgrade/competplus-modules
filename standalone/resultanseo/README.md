@@ -34,8 +34,8 @@ Accueil si aucune n'était ouverte, sur Concours si l'on change de compétition.
 | Gén. cibles | Par départ : **réaffectation** (place ceux qui n'ont pas de cible) ou **génération** (replace tout le monde ; confirmation si des scores existent). Une cible réunit une même distance sur un même blason, et les clubs y sont mélangés. | `Qualifications` |
 | Affect. cibles | Arbre des archers du départ, grille des cibles 01A… : on clique un archer, puis sa place. Si la place est prise, les deux archers échangent. | `Qualifications` |
 | Saisie résultat | Cible après cible, au clavier : pour chaque archer et chaque distance, le score, le nombre de 10 et de 9. Entrée passe au champ suivant ; sur le dernier champ, elle enregistre et passe à la cible suivante. Contrôles d'Ianseo : maximum par distance, nombre de flèches. | `Qualifications`, puis recalcul des classements d'Ianseo |
-| Tireurs à égalité | Archers d'une même catégorie à égalité de score, de 10 et de 9. « Corriger la saisie » ouvre leur cible. | — |
-| Édition classement | Général, régional ou départemental (code club FFTA : 2 chiffres de région, puis 2 de département), départs, N premiers, catégories. À l'écran, en PDF (style des impressions Ianseo) ou en CSV. | — |
+| Tireurs à égalité | Archers d'une même **épreuve** Ianseo à égalité de score, de 10 et de 9. « Corriger la saisie » ouvre leur cible. | — |
+| Édition classement | Par **épreuve** Ianseo (Compétition › Épreuves : une épreuve peut réunir plusieurs classes, par exemple « U13-U15 Femme Arc à Poulies »), avec la catégorie de chaque archer. Général, régional ou départemental (code club FFTA : 2 chiffres de région, puis 2 de département), départs, N premiers, épreuves. À l'écran, en PDF (style des impressions Ianseo) ou en CSV. | — |
 | Listes | Boutons vers les impressions d'Ianseo (listes, fiches de marque, classements) et, si le module Greffe est installé, vers son bilan. | — |
 | Liens ↗ | Fiches de marque, phases finales, fichier FFTA, sauvegarde, restauration, suppression, base des licences, clubs, disciplines et catégories, distances : ouvrent l'écran Ianseo. | — |
 
@@ -65,6 +65,18 @@ Chaque écriture demande le droit Ianseo correspondant, en lecture-écriture :
 
 Les verrous de la compétition (Compétition ▸ Verrouillage) sont respectés : inscriptions,
 qualifications et informations de la compétition. Sans le droit, l'écran passe en lecture seule.
+
+## Classements
+
+- Les épreuves et leurs archers viennent d'Ianseo : `Events` (épreuves individuelles, dans l'ordre
+  d'Ianseo) et `Individuals` (archers de chaque épreuve, tenus à jour par Ianseo d'après
+  Compétition › Épreuves).
+- Classement général d'une épreuve entière, tous départs : le rang est celui d'Ianseo
+  (`IndRank`), qui tient compte de ses départages et barrages.
+- Dès qu'un filtre restreint la liste (région, département, départs) : les rangs sont recalculés
+  dans la sélection, au score, puis aux 10, puis aux 9 ; une égalité sur les trois donne le même
+  rang.
+- Un engagement rattaché à aucune épreuve n'apparaît pas ; l'écran et le PDF l'indiquent.
 
 ## Points techniques
 

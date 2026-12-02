@@ -412,9 +412,9 @@
   function tiesHtml() {
     const t = S.data.tournament;
     const list = S.ties || [];
-    return `<div class="ra-bar"><span class="ra-muted">Archers d’une même catégorie à égalité de score, de ${esc(t.ToGolds || '10')} et de ${esc(t.ToXNine || '9')}.</span><button type="button" class="ra-btn ghost sm" data-act="reloadTies">Actualiser</button></div>
+    return `<div class="ra-bar"><span class="ra-muted">Archers d’une même épreuve à égalité de score, de ${esc(t.ToGolds || '10')} et de ${esc(t.ToXNine || '9')}.</span><button type="button" class="ra-btn ghost sm" data-act="reloadTies">Actualiser</button></div>
       ${list.length ? list.map((g) => `<div class="ra-card" style="margin-bottom:8px"><div class="ra-bar"><b>${esc(g.label)}</b><span class="ra-pill due num">${g.score} · ${g.gold} × ${esc(t.ToGolds || '10')} · ${g.xnine} × ${esc(t.ToXNine || '9')}</span><span class="ra-muted">rang ${g.rank < 9999 ? g.rank : '—'}</span></div>
-        <table class="ra-table"><tbody>${g.archers.map((a) => `<tr><td><b>${esc(a.name)}</b> ${esc(a.firstName)}</td><td>${esc(a.club)}</td><td class="mono">${esc(sesLabel(a.session).split(' ')[0])} · ${esc(a.target)}</td><td class="num">rang Ianseo ${a.rank || '—'}</td>
+        <table class="ra-table"><tbody>${g.archers.map((a) => `<tr><td><b>${esc(a.name)}</b> ${esc(a.firstName)}</td><td class="ra-muted">${esc(a.category)}</td><td>${esc(a.club)}</td><td class="mono">${esc(sesLabel(a.session).split(' ')[0])} · ${esc(a.target)}</td><td class="num">rang Ianseo ${a.rank || '—'}</td>
           <td><button type="button" class="ra-btn ghost sm" data-fix="${a.id}">Corriger la saisie</button></td></tr>`).join('')}</tbody></table></div>`).join('')
         : `<div class="ra-card"><p style="margin:0">${S.ties ? 'Aucune égalité.' : 'Chargement…'}</p></div>`}
       <a class="ra-btn ghost sm" href="${esc(ianseo('Final/Individual/AbsIndividual.php'))}" target="_blank" rel="noopener">Barrages Ianseo ↗</a>`;
@@ -423,27 +423,24 @@
   // ── Édition classement ─────────────────────────────────────────────────
   function rankingHtml() {
     const o = S.rankOpt || (S.rankOpt = { scope: 'general', code: String(S.data.tournament.ToCommitee || '').replace(/\D/g, '').slice(0, 4), sessions: [], categories: [], top: '', withZero: false });
-    const cats = [];
-    S.data.divisions.forEach((d) => S.data.classes.forEach((c) => {
-      if (c.divisions.length && c.divisions.indexOf(d.id) < 0) return;
-      if (!S.data.entries.some((e) => e.division === d.id && e.cls === c.id)) return;
-      cats.push([d.id + c.id, d.id + ' ' + c.label]);
-    }));
+    // Ianseo's individual events (an event may group several classes), only those with archers.
+    const cats = (S.data.events || []).filter((ev) => ev.count > 0).map((ev) => [ev.code, ev.name]);
     const r = S.rank;
     const n = S.data.numDist;
     const t = S.data.tournament;
-    const res = r ? (r.groups.length ? r.groups.map((g) => `<div class="ra-card flush" style="margin-bottom:8px"><div class="ra-ghead">${esc(g.label)} <span class="ra-muted">(${g.count})</span></div><table class="ra-table ra-rk"><colgroup><col style="width:56px"><col><col><col style="width:72px">${'<col style="width:62px">'.repeat(n)}<col style="width:70px"><col style="width:50px"><col style="width:50px"></colgroup><thead><tr><th class="num">Rang</th><th>Archer</th><th>Club</th><th>Cible</th>${Array.from({ length: n }, (_, i) => `<th class="num">D${i + 1}</th>`).join('')}<th class="num">Total</th><th class="num">${esc(t.ToGolds || '10')}</th><th class="num">${esc(t.ToXNine || '9')}</th></tr></thead>
-      <tbody>${g.rows.map((e) => `<tr><td class="num"><b>${e.rank || ''}</b></td><td><b>${esc(e.name)}</b> ${esc(e.firstName)}</td><td>${esc(e.club)}</td><td class="mono">${e.target ? e.session + '-' + esc(e.target) : ''}</td>${e.dist.slice(0, n).map((s) => `<td class="num">${s}</td>`).join('')}<td class="num"><b>${e.score}</b></td><td class="num">${e.gold}</td><td class="num">${e.xnine}</td></tr>`).join('')}</tbody></table></div>`).join('')
-      : '<div class="ra-card">Aucun archer classé pour cette sélection.</div>') : '';
+    const res = r ? (r.groups.length ? r.groups.map((g) => `<div class="ra-card flush" style="margin-bottom:8px"><div class="ra-ghead">${esc(g.label)} <span class="ra-muted">(${g.count})</span></div><table class="ra-table ra-rk"><colgroup><col style="width:56px"><col><col style="width:70px"><col><col style="width:72px">${'<col style="width:62px">'.repeat(n)}<col style="width:70px"><col style="width:50px"><col style="width:50px"></colgroup><thead><tr><th class="num">Rang</th><th>Archer</th><th>Cat.</th><th>Club</th><th>Cible</th>${Array.from({ length: n }, (_, i) => `<th class="num">D${i + 1}</th>`).join('')}<th class="num">Total</th><th class="num">${esc(t.ToGolds || '10')}</th><th class="num">${esc(t.ToXNine || '9')}</th></tr></thead>
+      <tbody>${g.rows.map((e) => `<tr><td class="num"><b>${e.rank || ''}</b></td><td><b>${esc(e.name)}</b> ${esc(e.firstName)}</td><td class="ra-muted">${esc(e.category)}</td><td>${esc(e.club)}</td><td class="mono">${e.target ? e.session + '-' + esc(e.target) : ''}</td>${e.dist.slice(0, n).map((s) => `<td class="num">${s}</td>`).join('')}<td class="num"><b>${e.score}</b></td><td class="num">${e.gold}</td><td class="num">${e.xnine}</td></tr>`).join('')}</tbody></table></div>`).join('')
+      : '<div class="ra-card">Aucun archer classé pour cette sélection.</div>')
+      + (r.withoutEvent ? `<p class="ra-note">${r.withoutEvent} engagement(s) ne sont dans aucune épreuve d’Ianseo et n’apparaissent pas : voir Compétition › Épreuves dans Ianseo.</p>` : '') : '';
     return `<div class="ra-card ra-ropts"><div class="ra-form">
       <span class="ra-flabel">Classement</span><div class="ra-inline" role="radiogroup" aria-label="Portée">${[['general', 'Général'], ['regional', 'Régional'], ['departmental', 'Départemental']].map(([v, l]) => `<label class="ra-radio"><input type="radio" name="ra-scope" value="${v}"${o.scope === v ? ' checked' : ''}> ${l}</label>`).join('')}
         ${o.scope !== 'general' ? `<input id="ra-rcode" class="ra-input mono w110" value="${esc(o.code)}" placeholder="${o.scope === 'regional' ? 'n° région' : 'n° région+dép.'}" aria-label="Code région ou département"><span class="ra-help" tabindex="0" data-tip="Code club FFTA : 2 chiffres de région, puis 2 de département. Régional : les 2 premiers chiffres ; départemental : les 4 premiers.">?</span>` : ''}</div>
       <span class="ra-flabel">Départs</span><div class="ra-inline">${sessions().map((s) => `<label class="ra-radio"><input type="checkbox" data-rses="${s.order}"${o.sessions.indexOf(s.order) >= 0 ? ' checked' : ''}> ${esc(sesLabel(s.order))}</label>`).join('')}<span class="ra-muted" style="font-size:12px">aucun coché = tous</span></div>
       <label class="ra-flabel" for="ra-rtop">N premiers</label><div class="ra-inline"><input id="ra-rtop" class="ra-input num w60" type="number" min="0" value="${esc(o.top)}" placeholder="tous"><label class="ra-radio"><input type="checkbox" id="ra-rzero"${o.withZero ? ' checked' : ''}> avec les archers sans score</label></div>
-      <span class="ra-flabel">Catégories</span><div><div class="ra-cats">${cats.map(([v, l]) => `<label class="ra-radio"><input type="checkbox" data-rcat="${esc(v)}"${o.categories.indexOf(v) >= 0 ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div>
-        <button type="button" class="ra-btn ghost sm" data-act="catsAll">Toutes</button> <button type="button" class="ra-btn ghost sm" data-act="catsNone">Aucune (= toutes)</button></div></div>
+      <span class="ra-flabel">Épreuves</span><div><div class="ra-cats">${cats.map(([v, l]) => `<label class="ra-radio"><input type="checkbox" data-rcat="${esc(v)}"${o.categories.indexOf(v) >= 0 ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div>
+        <button type="button" class="ra-btn ghost sm" data-act="catsAll">Toutes</button> <button type="button" class="ra-btn ghost sm" data-act="catsNone">Aucune (= toutes)</button>${cats.length ? '' : ' <span class="ra-muted">Aucune épreuve individuelle dans Ianseo.</span>'}</div></div>
       <div class="ra-bar" style="margin-top:8px"><button type="button" class="ra-btn" data-act="rankShow">Afficher</button><button type="button" class="ra-btn ghost" data-act="rankPdf">PDF</button><button type="button" class="ra-btn ghost" data-act="rankCsv">Tableur (CSV)</button>
-        <a class="ra-btn ghost" href="${esc(ianseo('Qualification/PrnIndividual.php'))}" target="_blank" rel="noopener">Classement Ianseo ↗</a></div></div>
+        <a class="ra-btn ghost" href="${esc(ianseo('Qualification/PrnIndividualAbs.php'))}" target="_blank" rel="noopener">Classement Ianseo ↗</a></div></div>
       ${r ? `<h3 class="ra-h3">${esc(r.title)}</h3>` : ''}${res}`;
   }
   const rankParams = () => {
@@ -455,7 +452,7 @@
   function listsHtml() {
     const L = [
       ['Participants', [['Liste alphabétique', 'Partecipants/PrnAlphabetical.php'], ['Liste par départ et cible', 'Partecipants/PrnSession.php'], ['Liste par club', 'Partecipants/PrnCountry.php'], ['Liste par catégorie', 'Partecipants/PrnCategory.php'], ['Statistiques par catégorie', 'Partecipants/PrnStatClasses.php']]],
-      ['Compétition', [['Jury – arbitres', 'Tournament/PrnStaffField.php'], ['Fiches de marque', 'Qualification/PrintScore.php'], ['Classement par catégorie', 'Qualification/PrnIndividual.php'], ['Classement par équipe', 'Qualification/PrnTeam.php']]],
+      ['Compétition', [['Jury – arbitres', 'Tournament/PrnStaffField.php'], ['Fiches de marque', 'Qualification/PrintScore.php'], ['Classement par épreuve', 'Qualification/PrnIndividualAbs.php'], ['Classement par catégorie', 'Qualification/PrnIndividual.php'], ['Classement par équipe', 'Qualification/PrnTeam.php']]],
     ];
     const g = S.data.greffe;
     return L.map(([title, items]) => `<div class="ra-label" style="margin:6px 0">${esc(title)}</div><div class="ra-tiles small">${items.map(([l, p]) => `<a class="ra-tile" href="${esc(ianseo(p))}" target="_blank" rel="noopener">${icon('lists')}<span>${esc(l)}</span></a>`).join('')}</div>`).join('')

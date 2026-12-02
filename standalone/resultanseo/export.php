@@ -1,6 +1,6 @@
 <?php
 /**
- * Result'Anseo — rankings as PDF (Ianseo's printout style) or CSV.
+ * Result'Anseo — rankings by Ianseo event as PDF (Ianseo's printout style) or CSV.
  *   export.php?type=ranking-pdf|ranking-csv&p=<base64url JSON options, see ra_ranking()>
  */
 define('RA_DIR', __DIR__);
@@ -33,7 +33,7 @@ if ($type === 'ranking-csv') {
     header('Content-Disposition: attachment; filename="classement-' . $code . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // Excel reads the accents
-    $head = ['Catégorie', 'Rang', 'Licence', 'Nom', 'Prénom', 'Code club', 'Club', 'Départ', 'Cible'];
+    $head = ['Épreuve', 'Rang', 'Licence', 'Nom', 'Prénom', 'Catégorie', 'Code club', 'Club', 'Départ', 'Cible'];
     for ($i = 1; $i <= $r['numDist']; $i++) {
         $head[] = 'Distance ' . $i;
     }
@@ -42,7 +42,7 @@ if ($type === 'ranking-csv') {
     fputcsv($out, $head, ';');
     foreach ($r['groups'] as $g) {
         foreach ($g['rows'] as $e) {
-            fputcsv($out, array_merge([$g['label'], $e['rank'] ?: '', $e['code'], $e['name'], $e['firstName'], $e['clubCode'], $e['club'], $e['session'], $e['target']],
+            fputcsv($out, array_merge([$g['label'], $e['rank'] ?: '', $e['code'], $e['name'], $e['firstName'], $e['category'], $e['clubCode'], $e['club'], $e['session'], $e['target']],
                 array_slice($e['dist'], 0, $r['numDist']), [$e['score'], $e['gold'], $e['xnine']]), ';');
         }
     }
@@ -56,7 +56,7 @@ if ($type === 'ranking-pdf') {
     // ResultPDF opens the first page itself.
     $n = $r['numDist'];
     $distW = $n > 4 ? 11 : 13;
-    $fixed = 10 + 15 + $n * $distW + 14 + 9 + 9;
+    $fixed = 10 + 13 + 15 + $n * $distW + 14 + 9 + 9;
     $nameW = (int)floor((190 - $fixed) * 0.5);
     $clubW = 190 - $fixed - $nameW;
     $header = function (array $g) use ($pdf, $n, $distW, $nameW, $clubW, $golds, $xnine) {
@@ -66,6 +66,7 @@ if ($type === 'ranking-pdf') {
         $pdf->SetFont($pdf->FontStd, 'B', 7.5);
         $pdf->Cell(10, 5, 'Rang', 1, 0, 'C');
         $pdf->Cell($nameW, 5, 'Archer', 1, 0, 'L');
+        $pdf->Cell(13, 5, 'Cat.', 1, 0, 'C');
         $pdf->Cell($clubW, 5, 'Club', 1, 0, 'L');
         $pdf->Cell(15, 5, 'Cible', 1, 0, 'C');
         for ($i = 1; $i <= $n; $i++) {
@@ -78,6 +79,10 @@ if ($type === 'ranking-pdf') {
     if (!$r['groups']) {
         $pdf->SetFont($pdf->FontStd, '', 10);
         $pdf->Cell(0, 8, 'Aucun archer classé pour cette sélection.', 0, 1, 'L');
+    }
+    if (!empty($r['withoutEvent'])) {
+        $pdf->SetFont($pdf->FontStd, 'I', 8);
+        $pdf->Cell(0, 6, $r['withoutEvent'] . ' engagement(s) hors de toute épreuve Ianseo ne figurent pas dans ce classement.', 0, 1, 'L');
     }
     foreach ($r['groups'] as $g) {
         if (!$pdf->SamePage(18)) {
@@ -92,6 +97,7 @@ if ($type === 'ranking-pdf') {
             $pdf->SetFont($pdf->FontStd, '', 8);
             $pdf->Cell(10, 5, $e['rank'] ? (string)$e['rank'] : '', 1, 0, 'C');
             $pdf->Cell($nameW, 5, mb_substr($e['name'] . ' ' . $e['firstName'], 0, 34), 1, 0, 'L');
+            $pdf->Cell(13, 5, str_replace(' ', '', $e['category']), 1, 0, 'C');
             $pdf->Cell($clubW, 5, mb_substr($e['club'], 0, 34), 1, 0, 'L');
             $pdf->Cell(15, 5, $e['target'] !== '' ? $e['session'] . '-' . $e['target'] : '', 1, 0, 'C');
             for ($i = 0; $i < $n; $i++) {

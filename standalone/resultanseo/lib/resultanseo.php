@@ -256,6 +256,7 @@ function ra_state(int $tid): array
         'entries' => ra_entries($tid, $numDist),
         'staff' => ra_staff($tid),
         'staffTypes' => ra_staff_types(),
+        'events' => ra_events($tid),
         'greffe' => ra_greffe($tid),
         'blocked' => ['entries' => IsBlocked(BIT_BLOCK_PARTICIPANT), 'scores' => IsBlocked(BIT_BLOCK_QUAL), 'competition' => IsBlocked(BIT_BLOCK_TOURDATA)],
         'levels' => ra_levels(),
@@ -904,11 +905,34 @@ function ra_recalc(int $tid, array $events, array $teams, array $ids = []): void
 
 // ── Rankings ──────────────────────────────────────────────────────────────
 
+/** Ianseo's individual events (Events, EvTeamEvent=0) in Ianseo's order, with how many archers are in each. */
+function ra_events(int $tid): array
+{
+    $t = (int)$tid;
+    return array_map(fn($r) => ['code' => $r['EvCode'], 'name' => $r['EvEventName'], 'count' => (int)$r['n']],
+        ra_rows("SELECT EvCode, EvEventName, EvProgr, COUNT(IndId) n FROM Events
+            LEFT JOIN Individuals ON IndTournament=EvTournament AND IndEvent=EvCode
+            WHERE EvTournament=$t AND EvTeamEvent=0 GROUP BY EvCode, EvEventName, EvProgr ORDER BY EvProgr, EvCode"));
+}
+
+/** [entryId => [eventCode => Ianseo's rank in that event]] from Individuals (kept by Ianseo from EventClass). */
+function ra_event_members(int $tid): array
+{
+    $out = [];
+    foreach (ra_rows("SELECT IndId, IndEvent, IndRank FROM Individuals WHERE IndTournament=" . (int)$tid) as $r) {
+        $out[(int)$r['IndId']][$r['IndEvent']] = (int)$r['IndRank'];
+    }
+    return $out;
+}
+
 /**
- * Category rankings (division + class), optionally limited to some départs, to the clubs of one
- * region or department (FFTA club code: 2 digits of region, then 2 of department), to some
- * categories and to the first N. Ranks are recomputed inside the selection (score, then 10, then 9;
- * equal on all three = same rank, as the old software printed).
+ * Rankings by Ianseo event (Events / Individuals: an event may group several classes, e.g.
+ * "U13-U15 Femme Arc à Poulies"), optionally limited to some départs, to the clubs of one region or
+ * department (FFTA club code: 2 digits of region, then 2 of department), to some events and to the
+ * first N.
+ * Whole event (general, all départs): Ianseo's own rank (IndRank, which knows the tie-breaks and
+ * shoot-offs). Any filter: ranks recomputed inside the selection (score, then 10, then 9; equal on
+ * all three = same rank).
  */
 function ra_ranking(int $tid, array $opt): array
 {
@@ -921,23 +945,15 @@ function ra_ranking(int $tid, array $opt): array
         ra_fail($scope === 'regional' ? 'Indiquez le n° de région (2 chiffres du code club).' : 'Indiquez le n° de département (4 premiers chiffres du code club : région puis département).');
     }
     $sessions = array_map('intval', (array)($opt['sessions'] ?? []));
-    $cats = array_map('strval', (array)($opt['categories'] ?? []));
+    $wanted = array_map('strval', (array)($opt['categories'] ?? []));
     $top = max(0, (int)($opt['top'] ?? 0));
     $withZero = !empty($opt['withZero']);
+    $ianseoRanks = $prefix === '' && !$sessions;
 
-    $divLabel = array_column($state['divisions'], 'label', 'id');
-    $clsLabel = array_column($state['classes'], 'label', 'id');
-    $divOrder = array_flip(array_column($state['divisions'], 'id'));
-    $clsOrder = array_flip(array_column($state['classes'], 'id'));
-    $groups = [];
+    $members = ra_event_members($tid);
+    $events = $state['events'];
+    $byEvent = [];
     foreach ($state['entries'] as $e) {
-        if ($e['cls'] === '' || $e['division'] === '') {
-            continue;
-        }
-        $cat = $e['division'] . $e['cls'];
-        if ($cats && !in_array($cat, $cats, true)) {
-            continue;
-        }
         if ($sessions && !in_array($e['session'], $sessions, true)) {
             continue;
         }
@@ -947,14 +963,20 @@ function ra_ranking(int $tid, array $opt): array
         if (!$withZero && $e['score'] <= 0) {
             continue;
         }
-        $groups[$cat]['rows'][] = $e;
-        $groups[$cat]['division'] = $e['division'];
-        $groups[$cat]['cls'] = $e['cls'];
+        foreach ($members[$e['id']] ?? [] as $ev => $rank) {
+            if ($wanted && !in_array($ev, $wanted, true)) {
+                continue;
+            }
+            $e['eventRank'] = $rank;
+            $byEvent[$ev][] = $e;
+        }
     }
-    uksort($groups, fn($a, $b) => [$divOrder[$groups[$a]['division']] ?? 99, $clsOrder[$groups[$a]['cls']] ?? 99] <=> [$divOrder[$groups[$b]['division']] ?? 99, $clsOrder[$groups[$b]['cls']] ?? 99]);
     $out = [];
-    foreach ($groups as $cat => $g) {
-        $rows = $g['rows'];
+    foreach ($events as $ev) {
+        $rows = $byEvent[$ev['code']] ?? [];
+        if (!$rows) {
+            continue;
+        }
         usort($rows, fn($a, $b) => [$b['score'], $b['gold'], $b['xnine'], $a['name'], $a['firstName']] <=> [$a['score'], $a['gold'], $a['xnine'], $b['name'], $b['firstName']]);
         $list = [];
         $prev = null;
@@ -965,37 +987,48 @@ function ra_ranking(int $tid, array $opt): array
                 $rank = $i + 1;
                 $prev = $sig;
             }
-            if ($top && $rank > $top) {
-                break;
+            $shown = $e['score'] <= 0 ? 0 : ($ianseoRanks && $e['eventRank'] > 0 ? $e['eventRank'] : $rank);
+            if ($top && $shown > $top) {
+                continue;
             }
             $list[] = [
-                'rank' => $e['score'] > 0 ? $rank : 0, 'ianseoRank' => $e['rank'], 'id' => $e['id'], 'code' => $e['code'],
+                'rank' => $shown, 'id' => $e['id'], 'code' => $e['code'],
                 'name' => $e['name'], 'firstName' => $e['firstName'], 'clubCode' => $e['clubCode'], 'club' => $e['club'],
+                'category' => $e['division'] . ' ' . $e['cls'],
                 'session' => $e['session'], 'target' => $e['target'] ? $e['target'] . $e['letter'] : '',
                 'dist' => array_map(fn($d) => $d['s'], $e['dist']), 'score' => $e['score'], 'gold' => $e['gold'], 'xnine' => $e['xnine'],
             ];
         }
-        $out[] = ['category' => $cat, 'label' => trim(($divLabel[$g['division']] ?? $g['division']) . ' — ' . ($clsLabel[$g['cls']] ?? $g['cls'])), 'count' => count($rows), 'rows' => $list];
+        if ($ianseoRanks) {
+            usort($list, fn($a, $b) => [$a['rank'] ?: PHP_INT_MAX, $a['name']] <=> [$b['rank'] ?: PHP_INT_MAX, $b['name']]);
+        }
+        $out[] = ['category' => $ev['code'], 'label' => $ev['name'], 'count' => count($rows), 'rows' => $list];
     }
     $title = ['general' => 'Classement général', 'regional' => 'Classement régional', 'departmental' => 'Classement départemental'][$scope] ?? 'Classement';
     if ($prefix !== '') {
         $title .= ' (clubs ' . $prefix . '…)';
     }
-    return ['title' => $title, 'tournament' => $state['tournament'], 'numDist' => $state['numDist'], 'distances' => $state['distances'], 'groups' => $out];
+    $missing = count(array_filter($state['entries'], fn($e) => empty($members[$e['id']])));
+    return ['title' => $title, 'tournament' => $state['tournament'], 'numDist' => $state['numDist'], 'distances' => $state['distances'],
+        'groups' => $out, 'withoutEvent' => $missing];
 }
 
-/** Archers of a same category level on score, 10 and 9 (score > 0). */
+/** Archers of a same Ianseo event level on score, 10 and 9 (score > 0). */
 function ra_ties(int $tid): array
 {
     $state = ra_state($tid);
-    $clsLabel = array_column($state['classes'], 'label', 'id');
-    $divLabel = array_column($state['divisions'], 'label', 'id');
+    $members = ra_event_members($tid);
+    $names = array_column($state['events'], 'name', 'code');
+    $order = array_flip(array_column($state['events'], 'code'));
     $by = [];
     foreach ($state['entries'] as $e) {
         if ($e['score'] <= 0) {
             continue;
         }
-        $by[$e['division'] . $e['cls'] . '|' . $e['score'] . '|' . $e['gold'] . '|' . $e['xnine']][] = $e;
+        foreach ($members[$e['id']] ?? [] as $ev => $rank) {
+            $e['eventRank'] = $rank;
+            $by[$ev . '|' . $e['score'] . '|' . $e['gold'] . '|' . $e['xnine']][] = $e;
+        }
     }
     $out = [];
     foreach ($by as $key => $list) {
@@ -1003,14 +1036,15 @@ function ra_ties(int $tid): array
             continue;
         }
         $e = $list[0];
+        $ev = explode('|', $key)[0];
         $out[] = [
-            'category' => $e['division'] . $e['cls'],
-            'label' => trim(($divLabel[$e['division']] ?? $e['division']) . ' — ' . ($clsLabel[$e['cls']] ?? $e['cls'])),
+            'category' => $ev,
+            'label' => $names[$ev] ?? $ev,
             'score' => $e['score'], 'gold' => $e['gold'], 'xnine' => $e['xnine'],
-            'rank' => min(array_map(fn($x) => $x['rank'] ?: 9999, $list)),
-            'archers' => array_map(fn($x) => ['id' => $x['id'], 'name' => $x['name'], 'firstName' => $x['firstName'], 'club' => $x['club'], 'session' => $x['session'], 'target' => $x['target'] ? $x['target'] . $x['letter'] : '', 'rank' => $x['rank']], $list),
+            'rank' => min(array_map(fn($x) => $x['eventRank'] ?: 9999, $list)),
+            'archers' => array_map(fn($x) => ['id' => $x['id'], 'name' => $x['name'], 'firstName' => $x['firstName'], 'club' => $x['club'], 'category' => $x['division'] . ' ' . $x['cls'], 'session' => $x['session'], 'target' => $x['target'] ? $x['target'] . $x['letter'] : '', 'rank' => $x['eventRank']], $list),
         ];
     }
-    usort($out, fn($a, $b) => [$a['category'], $a['rank']] <=> [$b['category'], $b['rank']]);
+    usort($out, fn($a, $b) => [$order[$a['category']] ?? 999, $a['rank']] <=> [$order[$b['category']] ?? 999, $b['rank']]);
     return $out;
 }
