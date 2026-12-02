@@ -1,5 +1,17 @@
 # Changelog
 
+## Non publié - Synchro Compet+, module autonome
+
+- Ajout de `standalone/competplus-sync/` (0.1.0) : relie une compétition Ianseo à
+  inscriptions.competplus.fr et resultats.competplus.fr, menu Modules ▸ Synchro Compet+.
+  - Jetons vérifiés puis partagés avec Compet+.
+  - Import des inscrits avec aperçu (Ianseo fait foi : changements à valider, annulations
+    signalées, rien supprimé), cibles et paiements renvoyés à inscriptions, résultats des
+    qualifications publiés.
+  - Envois automatiques par tâche planifiée (`sync.php`) ou page ouverte.
+  - Onglet Quiver+ (Compet+ requis).
+  - Voir `standalone/competplus-sync/README.md`.
+
 ## Non publié - Les modules suivent le thème d'Apparence
 
 - Apparence 0.2.0 publie, quand un thème est actif, des variables communes `--app-…` (surfaces,
