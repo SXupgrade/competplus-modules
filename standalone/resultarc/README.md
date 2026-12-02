@@ -11,7 +11,17 @@ d'Ianseo elles-mêmes. On peut donc passer librement d'un écran Result'Arc à u
 Compet+. Le module ne garde aucune donnée à lui.
 
 Installation : depuis Compet+ Store, ou en déposant le dossier `resultarc/` dans
-`Modules/Custom/`. Menu **Modules ▸ Result'Arc**.
+`Modules/Custom/`.
+
+**Menu.** Le module a sa propre entrée **Result'Arc** dans la barre de menus d'Ianseo. Elle propose
+Accueil puis quatre sous-menus, comme le menu de gauche du module : Pré-compétition, Compétition,
+Post-compétition, Outils. Chaque écran s'ouvre directement (`index.php?v=entries`, `?v=score`…) ;
+les entrées marquées ↗ ouvrent l'écran d'Ianseo. Sans compétition ouverte, seule l'entrée Concours
+apparaît.
+
+**Ouvrir une compétition** depuis l'écran Concours passe par l'ouverture d'Ianseo
+(`Common/TourOn.php`, avec ses contrôles) et revient dans Result'Arc, compétition ouverte : sur
+Accueil si aucune n'était ouverte, sur Concours si l'on change de compétition.
 
 ## Écrans
 

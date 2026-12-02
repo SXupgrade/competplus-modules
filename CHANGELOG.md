@@ -2,9 +2,10 @@
 
 ## Non publié - Result'Arc, module autonome
 
-- Ajout de `standalone/resultarc/` (0.1.0) : l'ergonomie de l'ancien logiciel Result'Arc,
-  branchée sur Ianseo. Il s'installe dans `Modules/Custom/resultarc/`, menu
-  **Modules ▸ Result'Arc**.
+- Ajout de `standalone/resultarc/` (0.2.0) : l'ergonomie de l'ancien logiciel Result'Arc,
+  branchée sur Ianseo. Il s'installe dans `Modules/Custom/resultarc/` et a sa propre entrée
+  **Result'Arc** dans la barre de menus d'Ianseo, avec les écrans du module en sous-menus.
+  Ouvrir une compétition depuis le module y ramène, compétition ouverte.
   - Menu par étape, tuiles, raccourcis F4 / F5 / F6 / F10, double-clic.
   - Écrans : Concours, Jury – Arbitres – Entraîneurs, Engagements (recherche dans la base des
     licences), génération et affectation des cibles, saisie des résultats, tireurs à égalité,

@@ -56,7 +56,16 @@
     const o = JSON.parse(sessionStorage.getItem('ra.open') || 'null');
     if (o) S.open = o;
   } catch (e) { /* private mode */ }
-  const save = () => { try { sessionStorage.setItem('ra.view', S.view); sessionStorage.setItem('ra.open', JSON.stringify(S.open)); } catch (e) { /* ignore */ } };
+  // A screen asked by the address (Ianseo's Result'Arc menu: index.php?v=entries) wins.
+  const VIEWS = ['home', 'concours', 'jury', 'entries', 'generate', 'place', 'score', 'ties', 'ranking', 'lists'];
+  const asked = new URLSearchParams(location.search).get('v');
+  if (VIEWS.indexOf(asked) >= 0) S.view = asked;
+  const save = () => {
+    try { sessionStorage.setItem('ra.view', S.view); sessionStorage.setItem('ra.open', JSON.stringify(S.open)); } catch (e) { /* ignore */ }
+    try { const u = new URL(location.href); u.searchParams.set('v', S.view); history.replaceState(null, '', u.pathname + u.search); } catch (e) { /* ignore */ }
+  };
+  /** Opens a competition with Ianseo's own TourOn.php (its checks), then comes back here. */
+  const openTour = (id) => ianseo('Common/TourOn.php?ToId=' + id + '&BackTo=' + encodeURIComponent(location.pathname + '?v=' + (R.hasTournament ? 'concours' : 'home')));
 
   const can = (area) => !!(S.data && S.data.levels && S.data.levels[area] >= 2 && !(S.data.blocked && S.data.blocked[area === 'targets' ? 'entries' : area]));
   const sessions = () => (S.data ? S.data.sessions : []);
@@ -193,7 +202,7 @@
     const d = S.concours || (S.concours = { name: t.ToName, where: t.ToWhere, from: t.ToWhenFrom, to: t.ToWhenTo, clubCode: t.ToCommitee, club: t.ToComDescr, sessions: sessions().map((s) => Object.assign({}, s)) });
     const ro = can('competition') ? '' : ' disabled';
     const tours = (S.tours || []).map((x) => `<tr class="${x.id === +t.ToId ? 'sel' : ''}" data-tour="${x.id}"><td class="mono">${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.where)}</td><td class="num">${fmtDate(x.from)}</td><td>${esc(String(x.type || '').replace(/^Type_/, '').replace(/_/g, ' '))}</td>
-      <td>${x.id === +t.ToId ? '<span class="ra-pill ok">ouverte</span>' : `<a class="ra-btn ghost sm" href="${esc(ianseo('Common/TourOn.php?ToId=' + x.id))}">Ouvrir</a>`}</td></tr>`).join('');
+      <td>${x.id === +t.ToId ? '<span class="ra-pill ok">ouverte</span>' : `<a class="ra-btn ghost sm" href="${esc(openTour(x.id))}">Ouvrir</a>`}</td></tr>`).join('');
     return `<div class="ra-grid2"><div class="ra-card"><div class="ra-label">Fiche de la compétition <span class="ra-muted mono">${esc(t.ToCode)}</span></div>
       <div class="ra-form">
         <label for="c-name">Titre</label><input id="c-name" class="ra-input" data-c="name" value="${esc(d.name)}"${ro}>
@@ -773,7 +782,7 @@
     root.innerHTML = `<div class="ra-head"><h2>Result’Arc</h2><span class="ra-muted">Concours</span></div>
       <div class="ra-card"><div class="ra-bar"><b style="margin-right:auto">Ouvrez une compétition</b><a class="ra-btn" href="${esc(ianseo('Tournament/index.php?New='))}">Nouveau</a></div>
       <div class="ra-scroll"><table class="ra-table"><thead><tr><th>Code</th><th>Titre</th><th>Lieu</th><th>Date</th><th>Type</th><th></th></tr></thead><tbody>
-      ${list.map((x) => `<tr><td class="mono">${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.where)}</td><td class="num">${fmtDate(x.from)}</td><td>${esc(String(x.type || '').replace(/^Type_/, '').replace(/_/g, ' '))}</td><td><a class="ra-btn ghost sm" href="${esc(ianseo('Common/TourOn.php?ToId=' + x.id))}">Ouvrir</a></td></tr>`).join('') || '<tr><td colspan="6" class="ra-muted">Aucune compétition.</td></tr>'}</tbody></table></div></div>`;
+      ${list.map((x) => `<tr><td class="mono">${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.where)}</td><td class="num">${fmtDate(x.from)}</td><td>${esc(String(x.type || '').replace(/^Type_/, '').replace(/_/g, ' '))}</td><td><a class="ra-btn ghost sm" href="${esc(openTour(x.id))}">Ouvrir</a></td></tr>`).join('') || '<tr><td colspan="6" class="ra-muted">Aucune compétition.</td></tr>'}</tbody></table></div></div>`;
   }
   async function load() {
     if (!R.hasTournament) { noTournament(); return; }
