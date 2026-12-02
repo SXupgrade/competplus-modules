@@ -39,7 +39,23 @@
   try { state.tab = sessionStorage.getItem('grf.tab') || 'desk'; } catch (e) { /* private mode */ }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function eur(c) { return ((Number(c) || 0) / 100).toLocaleString('fr-FR', { style: 'currency', currency: (state.desk && state.desk.tournament && state.desk.tournament.currency) || 'EUR' }); }
+  // Ianseo's currency (Tournament.ToCurrency) is free text, usually a symbol ("€"), which
+  // Intl.NumberFormat refuses: map the usual symbols to their ISO code, else show the text as typed.
+  var CURRENCIES = { '€': 'EUR', 'EURO': 'EUR', 'EUROS': 'EUR', '$': 'USD', 'US$': 'USD', '£': 'GBP', 'FR': 'CHF', 'FRS': 'CHF', '¥': 'JPY' };
+  var moneyFormat = { raw: null, fmt: null, text: '' };
+  function eur(c) {
+    var raw = String((state.desk && state.desk.tournament && state.desk.tournament.currency) || '').trim();
+    if (moneyFormat.raw !== raw) {
+      var up = raw.toUpperCase();
+      var code = raw === '' ? 'EUR' : (CURRENCIES[raw] || CURRENCIES[up] || (/^[A-Z]{3}$/.test(up) ? up : ''));
+      var fmt = null;
+      if (code) { try { fmt = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: code }); } catch (e) { fmt = null; } }
+      moneyFormat = { raw: raw, fmt: fmt, text: raw };
+    }
+    var value = (Number(c) || 0) / 100;
+    return moneyFormat.fmt ? moneyFormat.fmt.format(value)
+      : value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '\u00a0' + moneyFormat.text;
+  }
   function ordinal(n) { return n === 1 ? '1er' : n + 'e'; }
   function docLabel(d) { return d.label || DOC_LABELS[d.id] || d.id; }
   function plural(n, one, many) { return n + ' ' + (n > 1 ? many : one); }

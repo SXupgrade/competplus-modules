@@ -1,5 +1,12 @@
 # Changelog — Greffe
 
+## 0.1.3
+
+- **Corrigé : « Erreur d'affichage : Invalid currency code : € ».** La devise d'Ianseo
+  (`Tournament.ToCurrency`) est un texte libre, souvent un symbole, que le formatage des montants
+  du navigateur refuse. Le module traduit les symboles courants en code ISO (€, euros → EUR ; $ ;
+  £ ; Fr. → CHF…). Une devise inconnue est affichée telle que saisie, sans planter.
+
 ## 0.1.2
 
 - **Corrigé : page bloquée sur « Chargement de la greffe… »** (signalé sur téléphone). Le script ne
