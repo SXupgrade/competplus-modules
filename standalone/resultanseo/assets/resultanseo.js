@@ -1,4 +1,4 @@
-/* Result'Arc — screen. Same organisation as the old Result'Arc software (left menu by stage of the
+/* Result'Anseo — screen. Same organisation as the old French results software (left menu by stage of the
    competition, large tiles, dense tables, F4 / F5 / F6 / F10 and double-click), over Ianseo: every
    read and write goes through api.php, which uses Ianseo's own tables and functions. */
 (function () {
@@ -9,13 +9,13 @@
   root.innerHTML = '<p class="ra-muted">Chargement des données…</p>';
 
   function fail(message, retry) {
-    root.innerHTML = '<div class="ra-card" role="alert"><b>Result’Arc n’a pas pu s’afficher.</b><p style="margin:6px 0">' + esc(message) + '</p>'
+    root.innerHTML = '<div class="ra-card" role="alert"><b>Result’Anseo n’a pas pu s’afficher.</b><p style="margin:6px 0">' + esc(message) + '</p>'
       + (retry ? '<button type="button" class="ra-btn" id="ra-retry">Réessayer</button>' : '') + '</div>';
     const r = document.getElementById('ra-retry');
     if (r) r.onclick = () => { root.innerHTML = '<p class="ra-muted">Chargement des données…</p>'; load(); };
   }
   window.addEventListener('error', (e) => {
-    if (!e.filename || e.filename.indexOf('resultarc.js') < 0) return;
+    if (!e.filename || e.filename.indexOf('resultanseo.js') < 0) return;
     fail('Erreur du script : ' + e.message + ' (ligne ' + e.lineno + ').', true);
   });
 
@@ -56,7 +56,7 @@
     const o = JSON.parse(sessionStorage.getItem('ra.open') || 'null');
     if (o) S.open = o;
   } catch (e) { /* private mode */ }
-  // A screen asked by the address (Ianseo's Result'Arc menu: index.php?v=entries) wins.
+  // A screen asked by the address (Ianseo's Result'Anseo menu: index.php?v=entries) wins.
   const VIEWS = ['home', 'concours', 'jury', 'entries', 'generate', 'place', 'score', 'ties', 'ranking', 'lists'];
   const asked = new URLSearchParams(location.search).get('v');
   if (VIEWS.indexOf(asked) >= 0) S.view = asked;
@@ -120,7 +120,7 @@
   MENU.forEach((m) => m[3].forEach((i) => { TITLES[i[0]] = i[1]; }));
 
   function menuHtml() {
-    return `<nav class="ra-side${S.menuOpen ? ' open' : ''}" aria-label="Menu Result’Arc"><button type="button" class="ra-mtoggle" data-act="menu" aria-expanded="${!!S.menuOpen}">☰ Menu<span>${esc(TITLES[S.view] || '')}</span></button>` + MENU.map(([key, label, color, items]) => {
+    return `<nav class="ra-side${S.menuOpen ? ' open' : ''}" aria-label="Menu Result’Anseo"><button type="button" class="ra-mtoggle" data-act="menu" aria-expanded="${!!S.menuOpen}">☰ Menu<span>${esc(TITLES[S.view] || '')}</span></button>` + MENU.map(([key, label, color, items]) => {
       const open = !!S.open[key];
       return `<button type="button" class="ra-sec" data-sec="${key}" aria-expanded="${open}"><span class="dot" style="background:${color}"></span>${esc(label)}<span class="chev">${open ? '▾' : '▸'}</span></button>`
         + (open ? '<div class="ra-items">' + items.map(([id, lab, kind]) => {
@@ -139,7 +139,7 @@
     if (!S.data) return;
     const t = S.data.tournament;
     const focus = document.activeElement && document.activeElement.id;
-    root.innerHTML = `<div class="ra-head"><h2>Result’Arc</h2><span class="ra-muted">${esc(TITLES[S.view] || '')}</span>
+    root.innerHTML = `<div class="ra-head"><h2>Result’Anseo</h2><span class="ra-muted">${esc(TITLES[S.view] || '')}</span>
       <span class="ra-comp">${esc(t.ToName)}<small>${esc([t.ToWhere, fmtDate(t.ToWhenFrom) + (t.ToWhenTo !== t.ToWhenFrom ? ' – ' + fmtDate(t.ToWhenTo) : '')].filter(Boolean).join(' · '))}</small></span></div>
       <div class="ra-shell">${menuHtml()}<main class="ra-main">${viewHtml()}</main></div>${S.modal ? modalHtml() : ''}`;
     drawToast();
@@ -779,7 +779,7 @@
   async function noTournament() {
     let list = [];
     try { list = (await call('tournaments', {}, { read: true })).tournaments; } catch (e) { /* shown empty */ }
-    root.innerHTML = `<div class="ra-head"><h2>Result’Arc</h2><span class="ra-muted">Concours</span></div>
+    root.innerHTML = `<div class="ra-head"><h2>Result’Anseo</h2><span class="ra-muted">Concours</span></div>
       <div class="ra-card"><div class="ra-bar"><b style="margin-right:auto">Ouvrez une compétition</b><a class="ra-btn" href="${esc(ianseo('Tournament/index.php?New='))}">Nouveau</a></div>
       <div class="ra-scroll"><table class="ra-table"><thead><tr><th>Code</th><th>Titre</th><th>Lieu</th><th>Date</th><th>Type</th><th></th></tr></thead><tbody>
       ${list.map((x) => `<tr><td class="mono">${esc(x.code)}</td><td>${esc(x.name)}</td><td>${esc(x.where)}</td><td class="num">${fmtDate(x.from)}</td><td>${esc(String(x.type || '').replace(/^Type_/, '').replace(/_/g, ' '))}</td><td><a class="ra-btn ghost sm" href="${esc(openTour(x.id))}">Ouvrir</a></td></tr>`).join('') || '<tr><td colspan="6" class="ra-muted">Aucune compétition.</td></tr>'}</tbody></table></div></div>`;

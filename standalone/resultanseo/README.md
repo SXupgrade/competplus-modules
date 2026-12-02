@@ -1,26 +1,26 @@
-# Result'Arc (module Ianseo)
+# Result'Anseo (module Ianseo)
 
-L'ergonomie de l'ancien logiciel Result'Arc, branchée sur Ianseo :
+L'ergonomie des anciens logiciels de résultats des clubs, branchée sur Ianseo :
 - menu à gauche par étape (Pré-compétition, Compétition, Post-compétition, Outils) ;
 - grandes tuiles et tableaux denses ;
 - raccourcis F4 (nouveau), F5 (modifier), F6 (supprimer), F10 ou Échap (fermer), double-clic pour
   ouvrir une fiche.
 
 Tout ce que le module saisit est écrit **dans Ianseo**, autant que possible par les fonctions
-d'Ianseo elles-mêmes. On peut donc passer librement d'un écran Result'Arc à un écran Ianseo, ou à
+d'Ianseo elles-mêmes. On peut donc passer librement d'un écran Result'Anseo à un écran Ianseo, ou à
 Compet+. Le module ne garde aucune donnée à lui.
 
-Installation : depuis Compet+ Store, ou en déposant le dossier `resultarc/` dans
+Installation : depuis Compet+ Store, ou en déposant le dossier `resultanseo/` dans
 `Modules/Custom/`.
 
-**Menu.** Le module a sa propre entrée **Result'Arc** dans la barre de menus d'Ianseo. Elle propose
+**Menu.** Le module a sa propre entrée **Result'Anseo** dans la barre de menus d'Ianseo. Elle propose
 Accueil puis quatre sous-menus, comme le menu de gauche du module : Pré-compétition, Compétition,
 Post-compétition, Outils. Chaque écran s'ouvre directement (`index.php?v=entries`, `?v=score`…) ;
 les entrées marquées ↗ ouvrent l'écran d'Ianseo. Sans compétition ouverte, seule l'entrée Concours
 apparaît.
 
 **Ouvrir une compétition** depuis l'écran Concours passe par l'ouverture d'Ianseo
-(`Common/TourOn.php`, avec ses contrôles) et revient dans Result'Arc, compétition ouverte : sur
+(`Common/TourOn.php`, avec ses contrôles) et revient dans Result'Anseo, compétition ouverte : sur
 Accueil si aucune n'était ouverte, sur Concours si l'on change de compétition.
 
 ## Écrans
@@ -41,7 +41,7 @@ Accueil si aucune n'était ouverte, sur Concours si l'on change de compétition.
 
 **Greffe.** Si le module Greffe est installé, la fiche d'engagement affiche le tarif et ce qui
 reste à payer, avec un lien « Encaisser » ; le tableau des engagements a une colonne Greffe.
-Sans le module, ou sans tarif, rien ne s'affiche. Result'Arc ne touche pas à la caisse.
+Sans le module, ou sans tarif, rien ne s'affiche. Result'Anseo ne touche pas à la caisse.
 
 ## Ce qu'Ianseo fait à la place du module
 
@@ -98,7 +98,7 @@ main, la publication web.
 | `index.php` | Page dans Ianseo (droit de lecture Participants). |
 | `api.php` | Actions JSON (`state`, `lookup`, `saveEntry`, `deleteEntry`, `saveStaff`, `deleteStaff`, `saveTournament`, `place`, `generate`, `saveScores`, `ranking`, `ties`, `tournaments`). |
 | `export.php` | Classement en PDF ou CSV. |
-| `lib/resultarc.php` | Lecture et écriture dans les tables Ianseo. |
-| `assets/resultarc.js`, `assets/resultarc.css` | Interface. |
-| `tools/package.sh` | Construit `resultarc-<version>.zip` pour le store. |
+| `lib/resultanseo.php` | Lecture et écriture dans les tables Ianseo. |
+| `assets/resultanseo.js`, `assets/resultanseo.css` | Interface. |
+| `tools/package.sh` | Construit `resultanseo-<version>.zip` pour le store. |
 | `tests/check.sh` | Contrôle de syntaxe PHP et JS. |

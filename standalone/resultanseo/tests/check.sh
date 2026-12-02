@@ -3,5 +3,5 @@
 set -euo pipefail
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 for f in "$DIR"/*.php "$DIR"/lib/*.php; do php -l "$f" >/dev/null; done
-node --check "$DIR/assets/resultarc.js"
+node --check "$DIR/assets/resultanseo.js"
 echo "OK"

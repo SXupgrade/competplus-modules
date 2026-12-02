@@ -1,19 +1,28 @@
-# Changelog — Result'Arc
+# Changelog — Result'Anseo
+
+## 0.3.0
+
+- **Nouveau nom : Result'Anseo**, identifiant `resultanseo` (dossier `Modules/Custom/resultanseo/`,
+  entrée de menu « Result'Anseo »). Les versions 0.1.0 et 0.2.0 s'appelaient `resultarc`.
+  Rien d'autre ne change, et aucune donnée n'est à reprendre : le module écrit tout dans Ianseo.
+- Une installation de test sous l'ancien nom est à retirer : supprimer le dossier
+  `Modules/Custom/resultarc/` (ou le désinstaller depuis Compet+ Store s'il y a été installé),
+  sinon les deux entrées de menu apparaissent.
 
 ## 0.2.0
 
-- **Entrée Result'Arc dans la barre de menus d'Ianseo**, à la place de Modules ▸ Result'Arc :
+- **Entrée Result'Anseo dans la barre de menus d'Ianseo**, à la place de Modules ▸ Result'Anseo :
   Accueil, puis les sous-menus Pré-compétition, Compétition, Post-compétition et Outils, avec les
   écrans du module. Chaque écran a sa propre adresse (`index.php?v=<écran>`), gardée à jour quand on
   navigue dans le module (un rechargement reste sur le même écran).
-- **« Ouvrir » une compétition reste dans Result'Arc.** Avant, l'ouverture menait à l'accueil
+- **« Ouvrir » une compétition reste dans Result'Anseo.** Avant, l'ouverture menait à l'accueil
   d'Ianseo. Elle passe toujours par `Common/TourOn.php` d'Ianseo (droits, mise à jour avant
   ouverture), avec un retour dans le module : Accueil si aucune compétition n'était ouverte,
   Concours si l'on change de compétition.
 
 ## 0.1.0
 
-Première version : l'ergonomie de l'ancien logiciel Result'Arc, branchée sur Ianseo.
+Première version (sous le nom provisoire « resultarc ») : l'ergonomie des anciens logiciels de résultats des clubs, branchée sur Ianseo.
 
 - Coquille : menu en accordéon (Pré-compétition, Compétition, Post-compétition, Outils), tuiles,
   raccourcis F4 / F5 / F6 / F10, double-clic sur une ligne, menu replié sur téléphone.

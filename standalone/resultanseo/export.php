@@ -1,12 +1,12 @@
 <?php
 /**
- * Result'Arc — rankings as PDF (Ianseo's printout style) or CSV.
+ * Result'Anseo — rankings as PDF (Ianseo's printout style) or CSV.
  *   export.php?type=ranking-pdf|ranking-csv&p=<base64url JSON options, see ra_ranking()>
  */
 define('RA_DIR', __DIR__);
 require_once dirname(__DIR__, 3) . '/config.php'; // Ianseo — top level on purpose
 require_once __DIR__ . '/VERSION.php';
-require_once __DIR__ . '/lib/resultarc.php';
+require_once __DIR__ . '/lib/resultanseo.php';
 
 checkFullACL(AclQualification, '', AclReadOnly);
 $tid = ra_tour_id();

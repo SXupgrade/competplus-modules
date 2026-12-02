@@ -1,13 +1,13 @@
 <?php
 /**
- * Result'Arc — JSON actions. Reads with GET; writes with GET + session token (shared-hosting WAFs
+ * Result'Anseo — JSON actions. Reads with GET; writes with GET + session token (shared-hosting WAFs
  * block POST, see competplus-store) and JSON payloads in base64url ("p"). Each write checks the
- * matching Ianseo right and lock (lib/resultarc.php, ra_require()).
+ * matching Ianseo right and lock (lib/resultanseo.php, ra_require()).
  */
 define('RA_DIR', __DIR__);
 require_once dirname(__DIR__, 3) . '/config.php'; // Ianseo — top level on purpose
 require_once __DIR__ . '/VERSION.php';
-require_once __DIR__ . '/lib/resultarc.php';
+require_once __DIR__ . '/lib/resultanseo.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');

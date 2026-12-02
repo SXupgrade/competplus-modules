@@ -1,6 +1,6 @@
 <?php
 /**
- * Result'Arc — reads and writes Ianseo's own tables, through Ianseo's own functions wherever
+ * Result'Anseo — reads and writes Ianseo's own tables, through Ianseo's own functions wherever
  * Ianseo has one, so that every screen of Ianseo sees what this module enters:
  *
  *   entries        Participants/lib.php saveField() (same as Ianseo's participant grid),
@@ -228,7 +228,7 @@ function ra_greffe(int $tid): ?array
         }
         return ['url' => '../greffe/', 'entries' => $byEntry, 'configured' => !empty($bundle['config']['tariffs'])];
     } catch (Throwable $e) {
-        return null; // the desk must never break Result'Arc
+        return null; // the desk must never break Result'Anseo
     }
 }
 
