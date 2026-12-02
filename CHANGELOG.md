@@ -1,5 +1,16 @@
 # Changelog
 
+## Non publié - Placement des poules, module autonome
+
+- Ajout de `standalone/rr-placement/` (0.1.0) : place le premier niveau d'un round robin selon un
+  ordre choisi (classement de l'an dernier, liste collée d'un tableur) au lieu des qualifications,
+  menu Modules ▸ Placement des poules.
+  - La tête de série n prend la place du n-ième des qualifications : poules, rencontres et cibles
+    d'Ianseo inchangées ; écriture identique à celle d'Ianseo (participants, rencontres, exempts).
+  - Figé dès qu'une rencontre du niveau a commencé ; réaffectation par Ianseo signalée et
+    réparable ; équipes non formées signalées.
+  - Voir `standalone/rr-placement/README.md`.
+
 ## Non publié - Synchro Compet+, module autonome
 
 - Ajout de `standalone/competplus-sync/` (0.1.0) : relie une compétition Ianseo à
