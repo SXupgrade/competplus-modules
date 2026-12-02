@@ -1,5 +1,20 @@
 # Changelog
 
+## Non publié - Result'Arc, module autonome
+
+- Ajout de `standalone/resultarc/` (0.1.0) : l'ergonomie de l'ancien logiciel Result'Arc,
+  branchée sur Ianseo. Il s'installe dans `Modules/Custom/resultarc/`, menu
+  **Modules ▸ Result'Arc**.
+  - Menu par étape, tuiles, raccourcis F4 / F5 / F6 / F10, double-clic.
+  - Écrans : Concours, Jury – Arbitres – Entraîneurs, Engagements (recherche dans la base des
+    licences), génération et affectation des cibles, saisie des résultats, tireurs à égalité,
+    édition du classement (général, régional, départemental ; PDF et CSV), liens vers Ianseo.
+  - Tout est écrit dans les tables d'Ianseo, par ses propres fonctions quand elles existent
+    (`saveField()`, `updateSession()`, `deleteArcher()`, recalcul des classements de
+    `UpdateQuals.php`). Le module ne garde aucune donnée à lui.
+  - Tarif et paiement de chaque engagement lus dans la Greffe quand elle est installée.
+  - Voir `standalone/resultarc/README.md`.
+
 ## Non publié - Greffe, module autonome
 
 - Ajout de `standalone/greffe/` (0.1.0) : la greffe d'une compétition dans Ianseo, sans Compet+.
