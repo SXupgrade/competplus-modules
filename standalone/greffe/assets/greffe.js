@@ -37,12 +37,13 @@
 
   var state = {
     desk: null, tab: 'desk', club: null, q: '', selected: new Set(), method: 'cheque', methodLabel: '', reference: '',
-    amount: '', busy: false, draft: null, dirty: false, focusNew: false, wizard: null, listMode: 'clubs', session: 0, pinned: new Set()
+    amount: '', busy: false, draft: null, dirty: false, focusNew: false, wizard: null, listMode: 'clubs', session: 0, pinned: new Set(), hideSettled: false
   };
   try {
     state.tab = sessionStorage.getItem('grf.tab') || 'desk';
     state.listMode = sessionStorage.getItem('grf.mode') === 'az' ? 'az' : 'clubs';
     state.session = +(sessionStorage.getItem('grf.session') || 0) || 0;
+    state.hideSettled = sessionStorage.getItem('grf.hide') === '1';
   } catch (e) { /* private mode */ }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -130,6 +131,10 @@
   }
   function inSession(p) { return !state.session || p.departures.some(function (d) { return d.session === state.session; }); }
   function inScope(d) { return !state.session || d.session === state.session; }
+  /** Still something to pay in the chosen départ (or any départ). */
+  function hasOwed(p) { return p.departures.some(function (d) { return inScope(d) && owedOf(d) > 0; }); }
+  /** Shown in the lists: in the chosen départ, and not settled when "Masquer les payés" is ticked. */
+  function visible(p) { return inSession(p) && (!state.hideSettled || hasOwed(p)); }
   function matches(p, q) { return (p.name + ' ' + p.code + ' ' + p.club.name + ' ' + p.club.code).toLowerCase().indexOf(q) >= 0; }
 
   // ── Rendering ────────────────────────────────────────────────────────────
@@ -171,7 +176,7 @@
       + '<option value="0">Tous les départs</option>' + sessions.map(function (x) { return '<option value="' + x.order + '"' + (state.session === x.order ? ' selected' : '') + '>' + esc(x.name || 'Départ ' + x.order) + '</option>'; }).join('') + '</select>' : '';
     var list;
     if (state.listMode === 'az') {
-      var people = d.people.filter(function (p) { return inSession(p) && (!q || matches(p, q)); });
+      var people = d.people.filter(function (p) { return visible(p) && (!q || matches(p, q)); });
       list = people.map(function (p) {
         var bal = Math.max(0, p.balanceCents);
         var pill = p.status === 'exempt' ? '<span class="grf-pill exempt">exo.</span>' : bal <= 0 ? '<span class="grf-pill paid">✓</span>' : '<span class="grf-pill due num">' + eur(bal) + '</span>';
@@ -179,17 +184,18 @@
           + '<small>' + esc(p.club.code) + (p.checkedIn ? ' · présent' : '') + '</small><span class="bal">' + pill + '</span></button>';
       }).join('') || '<p class="grf-muted">Aucun archer.</p>';
     } else {
-      var clubs = d.clubs.filter(function (c) { return clubPeople(c).some(function (p) { return inSession(p) && (!q || matches(p, q)); }); });
+      var clubs = d.clubs.filter(function (c) { return clubPeople(c).some(function (p) { return visible(p) && (!q || matches(p, q)); }); });
       if (!clubs.some(function (c) { return c.code === state.club; }) && clubs.length) state.club = clubs[0].code;
       list = clubs.map(function (c) {
         var bal = Math.max(0, c.balanceCents);
         var pill = c.dueCents === 0 ? '<span class="grf-pill exempt">—</span>' : bal <= 0 ? '<span class="grf-pill paid">Soldé</span>' : '<span class="grf-pill due num">' + eur(bal) + '</span>';
-        var n = clubPeople(c).filter(inSession).length;
+        var n = clubPeople(c).filter(visible).length;
         return '<button type="button" class="grf-club" data-club="' + esc(c.code) + '" aria-pressed="' + (c.code === state.club) + '" title="' + esc(c.name) + '"><b>' + esc(c.name) + '</b>'
           + '<small class="num">' + esc(c.code) + ' · ' + n + ' arch. · ' + c.checkedIn + ' prés.</small><span class="bal">' + pill + '</span></button>';
       }).join('') || '<p class="grf-muted">Aucun résultat.</p>';
     }
-    return '<div class="grf-desk"><aside class="grf-card"><div class="grf-listbar">' + modes + sess + '</div>'
+    var hide = '<label class="grf-hide" title="Cacher les archers qui n’ont plus rien à payer (dans le départ choisi)"><input type="checkbox" id="grf-hide"' + (state.hideSettled ? ' checked' : '') + '> Masquer les payés</label>';
+    return '<div class="grf-desk"><aside class="grf-card"><div class="grf-listbar">' + modes + sess + hide + '</div>'
       + '<input id="grf-q" class="grf-search" placeholder="' + (state.listMode === 'az' ? 'Archer, licence, club…' : 'Club, archer, licence…') + '" aria-label="Rechercher" autocomplete="off" value="' + esc(state.q) + '">'
       + '<div class="grf-clubs">' + list + '</div></aside><div>' + (state.listMode === 'az' ? renderSelection(q) : renderClub(currentClub(), q)) + '</div></div>';
   }
@@ -258,7 +264,7 @@
     if (!club) return '';
     var d = state.desk;
     var w = G.canWrite;
-    var rows = clubPeople(club).filter(inSession).map(function (p) { return personRow(p, q); }).join('');
+    var rows = clubPeople(club).filter(visible).map(function (p) { return personRow(p, q); }).join('');
     var keys = {}; club.people.forEach(function (k) { keys[k] = true; });
     var pays = d.payments.filter(function (pay) {
       return (pay.payer && pay.payer.kind === 'club' && pay.payer.key === club.code) || (pay.allocations || []).some(function (a) { return keys[a.person]; });
@@ -273,7 +279,7 @@
     return '<div class="grf-card"><div class="grf-club-head"><h3>' + esc(club.name) + '</h3>' + help('desk')
       + '<span class="figs num">' + esc(club.code) + ' · dû ' + eur(club.dueCents) + ' · encaissé ' + eur(club.paidCents) + (club.creditCents ? ' · avoir ' + eur(club.creditCents) : '') + (bal ? ' · <b>reste ' + eur(bal) + '</b>' : '') + '</span>'
       + panelActions(club.dueCents > 0 && w ? '<button type="button" class="grf-btn ghost" data-invoice="club" data-key="' + esc(club.code) + '">Facture</button>' : '') + '</div>'
-      + (rows || '<p class="grf-muted" style="margin:8px 4px">Aucun archer de ce club dans ce départ.</p>') + payList + '</div>' + (w ? renderPaybar() : '');
+      + (rows || '<p class="grf-muted" style="margin:8px 4px">' + (state.hideSettled ? 'Plus rien à encaisser pour ce club.' : 'Aucun archer de ce club dans ce départ.') + '</p>') + payList + '</div>' + (w ? renderPaybar() : '');
   }
 
   function renderPaybar() {
@@ -582,7 +588,7 @@
     if (ds.select) {
       if (ds.select === 'none') state.selected.clear();
       else {
-        var shown = state.listMode === 'az' ? state.desk.people.filter(function (p) { return state.pinned.has(p.key); }) : clubPeople(currentClub()).filter(inSession);
+        var shown = state.listMode === 'az' ? state.desk.people.filter(function (p) { return state.pinned.has(p.key); }) : clubPeople(currentClub()).filter(visible);
         shown.forEach(function (p) { p.departures.forEach(function (x) { if (owedOf(x) > 0 && inScope(x)) state.selected.add(x.entryId); }); });
       }
       state.amount = ''; render(); return;
@@ -617,6 +623,7 @@
 
   root.addEventListener('change', function (e) {
     var el = e.target, ds = el.dataset, wz = state.wizard;
+    if (el.id === 'grf-hide') { state.hideSettled = el.checked; try { sessionStorage.setItem('grf.hide', el.checked ? '1' : '0'); } catch (x) { /* ignore */ } render(); return; }
     if (el.id === 'grf-session') { state.session = +el.value || 0; try { sessionStorage.setItem('grf.session', String(state.session)); } catch (x) { /* ignore */ } render(); return; }
     if (wz) {
       if (el.id === 'grf-wz-red') { wz.reduction.on = el.checked; render(); }

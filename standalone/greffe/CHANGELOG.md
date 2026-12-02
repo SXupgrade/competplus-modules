@@ -1,5 +1,12 @@
 # Changelog — Greffe
 
+## 0.4.1
+
+- **Case « Masquer les payés »** dans la liste de gauche du guichet. Elle cache les archers qui
+  n'ont plus rien à payer dans le départ choisi (payés, exonérés, gratuits) et les clubs soldés,
+  en mode Clubs comme en mode A–Z ; il ne reste que ce qui est à encaisser. « Tout cocher » suit
+  ce qui est affiché. Le choix est mémorisé pendant la session.
+
 ## 0.4.0
 
 - **Option « Encaisser = présent »** (Tarifs et réglages › Pièces à l'accueil, et dans
