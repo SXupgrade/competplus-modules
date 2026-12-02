@@ -1,5 +1,24 @@
 # Changelog — Greffe
 
+## 0.4.0
+
+- **Option « Encaisser = présent »** (Tarifs et réglages › Pièces à l'accueil, et dans
+  l'assistant, où elle est cochée par défaut). À l'encaissement, les archers concernés sont marqués
+  présents, dans le module et dans Ianseo (AccEntries 1), sauf s'il leur manque une pièce
+  obligatoire alors que l'option des pièces est active. Clé `cfg.checkInOnPayment`, ignorée par
+  Compet+.
+- **Liste de gauche en deux modes.**
+  - « Clubs » : comme avant.
+  - « A–Z » : les archers par ordre alphabétique. Un clic ajoute l'archer à la **Sélection**, à
+    droite, avec ses départs dus ; un second clic le retire.
+- **Filtre par départ** (Tous, Samedi matin…) : seuls les archers de ce départ apparaissent, et
+  « Tout cocher » ne coche que ce départ. Les autres départs restent visibles, grisés.
+- **Sélection de plusieurs archers de plusieurs clubs.**
+  - Les cases cochées restent cochées quand on change de club ; la barre d'encaissement indique
+    « n départs · n archers · n clubs ».
+  - Un seul encaissement les règle tous : paiement « groupe », le format que Quiver+ utilise déjà.
+  - « Décocher » vide tout.
+
 ## 0.3.0
 
 - **Tarifs par âge de début de classe.** Un tarif peut prendre « les classes qui débutent de … à … ans »

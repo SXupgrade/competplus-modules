@@ -276,7 +276,7 @@ function grf_store_payment(int $tid, array $bundle, array $payment): void
  * $entryIds: the départs ticked (null = everything still owed). Without an amount, exactly
  * what those départs owe. A person paying more keeps a credit; a club's extra stays a club credit.
  */
-function grf_pay(int $tid, string $kind, string $key, ?array $entryIds, string $method, string $methodLabel, string $reference, ?int $amountCents): array
+function grf_pay(int $tid, string $kind, string $key, ?array $entryIds, string $method, string $methodLabel, string $reference, ?int $amountCents, array $keys = []): array
 {
     $bundle = grf_bundle($tid);
     $ledger = Ledger::build($bundle);
@@ -288,6 +288,17 @@ function grf_pay(int $tid, string $kind, string $key, ?array $entryIds, string $
         $byKey = array_column($ledger['people'], null, 'key');
         $people = array_map(fn($k) => $byKey[$k], $club['people']);
         $payer = ['kind' => 'club', 'key' => $club['code'], 'label' => $club['name']];
+    } elseif ($kind === 'group') {
+        // Several archers, possibly from several clubs: same payer kind as Quiver+'s selections.
+        $people = [];
+        foreach (array_unique($keys) as $k) {
+            $people[] = grf_find_person($ledger, $k);
+        }
+        if (!$people) {
+            throw new InvalidArgumentException('Aucun archer sélectionné.');
+        }
+        $names = array_column($people, 'name');
+        $payer = ['kind' => 'group', 'key' => '', 'label' => count($names) <= 3 ? implode(', ', $names) : count($names) . ' archers'];
     } else {
         throw new InvalidArgumentException('Payeur inconnu.');
     }
@@ -298,6 +309,9 @@ function grf_pay(int $tid, string $kind, string $key, ?array $entryIds, string $
     }
     $split = Ledger::allocate($people, $amount, $entryIds);
     $allocations = $split['allocations'];
+    if ($kind === 'group' && $split['unallocatedCents'] > 0) {
+        throw new InvalidArgumentException('Le montant dépasse ce que doivent ces archers (' . grf_money($owed) . ').');
+    }
     if ($kind === 'person' && $split['unallocatedCents'] > 0) {
         $allocations[] = ['person' => $people[0]['key'], 'amountCents' => $split['unallocatedCents']];
     }
@@ -318,7 +332,29 @@ function grf_pay(int $tid, string $kind, string $key, ?array $entryIds, string $
         $payment['methodLabel'] = mb_substr(trim($methodLabel), 0, 40);
     }
     grf_store_payment($tid, $bundle, $payment);
+    if (!empty($bundle['config']['checkInOnPayment'])) {
+        grf_checkin_paid($tid, $allocations);
+    }
     return $payment;
+}
+
+/** "Encaisser = présent": welcomes the archers a payment reached, unless a required document is missing. */
+function grf_checkin_paid(int $tid, array $allocations): void
+{
+    $bundle = grf_bundle($tid);
+    $ledger = Ledger::build($bundle);
+    $byKey = array_column($ledger['people'], null, 'key');
+    $requireDocs = !empty($bundle['config']['requireDocuments']);
+    foreach (array_unique(array_map(fn($a) => (string)$a['person'], $allocations)) as $key) {
+        $person = $byKey[$key] ?? null;
+        if (!$person || $person['checkedIn'] || ($requireDocs && !$person['documentsOk'])) {
+            continue;
+        }
+        $record = grf_person_record($bundle, $key);
+        $record['checkedInAt'] = gmdate('Y-m-d\TH:i:s\Z');
+        grf_put($tid, 'p.' . $key, (object)$record);
+        grf_acc($tid, 1, $person['entryIds'], []);
+    }
 }
 
 function grf_cancel_payment(int $tid, string $id): void
@@ -443,6 +479,8 @@ function grf_save_config(int $tid, array $in): array
         'tariffs' => $tariffs,
         'documents' => $documents,
         'requireDocuments' => !empty($in['requireDocuments']),
+        // Taking a payment also welcomes the archers it settles (module option; Compet+ ignores it).
+        'checkInOnPayment' => !empty($in['checkInOnPayment']),
         'organizer' => [
             'name' => mb_substr(trim((string)($org['name'] ?? '')), 0, 120),
             'address' => mb_substr(trim((string)($org['address'] ?? '')), 0, 300),

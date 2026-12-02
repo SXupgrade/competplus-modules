@@ -44,7 +44,8 @@ try {
             break;
         case 'pay':
             $amount = $q('amount') === '' ? null : (int)round((float)str_replace(',', '.', $q('amount')) * 100);
-            $extra['payment'] = grf_pay($tid, $q('kind'), $q('key'), $ids(), $q('method'), $q('methodLabel'), $q('reference'), $amount);
+            $keys = array_values(array_filter(array_map('trim', explode(',', $q('keys')))));
+            $extra['payment'] = grf_pay($tid, $q('kind'), $q('key'), $ids(), $q('method'), $q('methodLabel'), $q('reference'), $amount, $keys);
             break;
         case 'cancel':
             grf_cancel_payment($tid, $q('id'));

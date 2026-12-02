@@ -30,14 +30,20 @@
     docs: 'Pièces à cocher à l’accueil. « Obligatoire » : signalée en orange tant qu’elle manque.',
     invoices: 'Numérotation commune avec Compet+ : une seule suite de factures par compétition.',
     wizard: 'Chaque tarif prend les classes dont l’âge de début (Ianseo › Divisions et classes) est entre les deux bornes. Proposé : Jeune = classes débutant à 18 ans ou avant (Découverte 1–127 comprise), Adulte = à partir de 19 ans. Tout reste modifiable ensuite dans Tarifs et réglages.',
+    selection: 'Mode A–Z : chaque clic sur un archer à gauche l’ajoute ici avec ses départs dus (dans le départ choisi), quel que soit son club. Un seul encaissement règle toute la sélection.',
+    checkin: 'À l’encaissement, les archers réglés sont marqués présents (sauf si une pièce obligatoire manque). Pratique quand on paie en arrivant ; à décocher si l’on encaisse à l’avance.',
     report: 'Encaissé = somme des paiements non annulés. Avoirs = trop-perçus (club ou archer). Exonérations = prix non demandé aux archers exonérés.'
   };
 
   var state = {
     desk: null, tab: 'desk', club: null, q: '', selected: new Set(), method: 'cheque', methodLabel: '', reference: '',
-    amount: '', busy: false, draft: null, dirty: false, focusNew: false, wizard: null
+    amount: '', busy: false, draft: null, dirty: false, focusNew: false, wizard: null, listMode: 'clubs', session: 0, pinned: new Set()
   };
-  try { state.tab = sessionStorage.getItem('grf.tab') || 'desk'; } catch (e) { /* private mode */ }
+  try {
+    state.tab = sessionStorage.getItem('grf.tab') || 'desk';
+    state.listMode = sessionStorage.getItem('grf.mode') === 'az' ? 'az' : 'clubs';
+    state.session = +(sessionStorage.getItem('grf.session') || 0) || 0;
+  } catch (e) { /* private mode */ }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   // Ianseo's currency (Tournament.ToCurrency) is free text, usually a symbol ("€"), which
@@ -111,12 +117,19 @@
   function currentClub() { var d = state.desk; return d.clubs.find(function (c) { return c.code === state.club; }) || d.clubs[0] || null; }
   function owedOf(dep) { return Math.max(0, dep.priceCents - dep.paidCents); }
   function selectionInfo() {
-    var club = currentClub(); var total = 0; var owners = {};
-    if (club) clubPeople(club).forEach(function (p) {
-      p.departures.forEach(function (d) { if (state.selected.has(d.entryId)) { total += owedOf(d); owners[p.key] = true; } });
+    // Ticks survive a change of club: the selection can span several archers and several clubs.
+    var total = 0, owners = {}, clubs = {}, count = 0;
+    state.desk.people.forEach(function (p) {
+      p.departures.forEach(function (d) {
+        if (!state.selected.has(d.entryId)) return;
+        if (owedOf(d) <= 0) { state.selected.delete(d.entryId); return; } // paid meanwhile
+        total += owedOf(d); owners[p.key] = true; clubs[p.club.code || '—'] = true; count++;
+      });
     });
-    return { total: total, count: state.selected.size, owners: Object.keys(owners) };
+    return { total: total, count: count, owners: Object.keys(owners), clubs: Object.keys(clubs) };
   }
+  function inSession(p) { return !state.session || p.departures.some(function (d) { return d.session === state.session; }); }
+  function inScope(d) { return !state.session || d.session === state.session; }
   function matches(p, q) { return (p.name + ' ' + p.code + ' ' + p.club.name + ' ' + p.club.code).toLowerCase().indexOf(q) >= 0; }
 
   // ── Rendering ────────────────────────────────────────────────────────────
@@ -151,58 +164,101 @@
     var d = state.desk;
     if (!d.clubs.length) return '<div class="grf-card">Aucun archer inscrit dans cette compétition.</div>';
     var q = state.q.trim().toLowerCase();
-    var clubs = d.clubs.filter(function (c) { return !q || clubPeople(c).some(function (p) { return matches(p, q); }); });
-    if (!clubs.some(function (c) { return c.code === state.club; })) state.club = (clubs[0] || d.clubs[0]).code;
-    var list = clubs.map(function (c) {
-      var bal = Math.max(0, c.balanceCents);
-      var pill = c.dueCents === 0 ? '<span class="grf-pill exempt">—</span>' : bal <= 0 ? '<span class="grf-pill paid">Soldé</span>' : '<span class="grf-pill due num">' + eur(bal) + '</span>';
-      return '<button type="button" class="grf-club" data-club="' + esc(c.code) + '" aria-pressed="' + (c.code === state.club) + '" title="' + esc(c.name) + '"><b>' + esc(c.name) + '</b>'
-        + '<small class="num">' + esc(c.code) + ' · ' + c.people.length + ' arch. · ' + c.checkedIn + ' prés.</small><span class="bal">' + pill + '</span></button>';
-    }).join('') || '<p class="grf-muted">Aucun résultat.</p>';
-    return '<div class="grf-desk"><aside class="grf-card"><input id="grf-q" class="grf-search" placeholder="Club, archer, licence…" aria-label="Rechercher un club ou un archer" autocomplete="off" value="' + esc(state.q) + '">'
-      + '<div class="grf-clubs">' + list + '</div></aside><div>' + renderClub(currentClub(), q) + '</div></div>';
+    var sessions = d.sessions || [];
+    var modes = '<div class="grf-seg" role="group" aria-label="Liste"><button type="button" data-mode="clubs" aria-pressed="' + (state.listMode === 'clubs') + '">Clubs</button>'
+      + '<button type="button" data-mode="az" aria-pressed="' + (state.listMode === 'az') + '" title="Archers par ordre alphabétique ; un clic ajoute l’archer à la sélection">A–Z</button></div>';
+    var sess = sessions.length > 1 ? '<select class="grf-input" id="grf-session" aria-label="Départ">'
+      + '<option value="0">Tous les départs</option>' + sessions.map(function (x) { return '<option value="' + x.order + '"' + (state.session === x.order ? ' selected' : '') + '>' + esc(x.name || 'Départ ' + x.order) + '</option>'; }).join('') + '</select>' : '';
+    var list;
+    if (state.listMode === 'az') {
+      var people = d.people.filter(function (p) { return inSession(p) && (!q || matches(p, q)); });
+      list = people.map(function (p) {
+        var bal = Math.max(0, p.balanceCents);
+        var pill = p.status === 'exempt' ? '<span class="grf-pill exempt">exo.</span>' : bal <= 0 ? '<span class="grf-pill paid">✓</span>' : '<span class="grf-pill due num">' + eur(bal) + '</span>';
+        return '<button type="button" class="grf-club" data-pin="' + esc(p.key) + '" aria-pressed="' + state.pinned.has(p.key) + '" title="' + esc(p.name + ' · ' + p.club.name) + '"><b>' + esc(p.name) + '</b>'
+          + '<small>' + esc(p.club.code) + (p.checkedIn ? ' · présent' : '') + '</small><span class="bal">' + pill + '</span></button>';
+      }).join('') || '<p class="grf-muted">Aucun archer.</p>';
+    } else {
+      var clubs = d.clubs.filter(function (c) { return clubPeople(c).some(function (p) { return inSession(p) && (!q || matches(p, q)); }); });
+      if (!clubs.some(function (c) { return c.code === state.club; }) && clubs.length) state.club = clubs[0].code;
+      list = clubs.map(function (c) {
+        var bal = Math.max(0, c.balanceCents);
+        var pill = c.dueCents === 0 ? '<span class="grf-pill exempt">—</span>' : bal <= 0 ? '<span class="grf-pill paid">Soldé</span>' : '<span class="grf-pill due num">' + eur(bal) + '</span>';
+        var n = clubPeople(c).filter(inSession).length;
+        return '<button type="button" class="grf-club" data-club="' + esc(c.code) + '" aria-pressed="' + (c.code === state.club) + '" title="' + esc(c.name) + '"><b>' + esc(c.name) + '</b>'
+          + '<small class="num">' + esc(c.code) + ' · ' + n + ' arch. · ' + c.checkedIn + ' prés.</small><span class="bal">' + pill + '</span></button>';
+      }).join('') || '<p class="grf-muted">Aucun résultat.</p>';
+    }
+    return '<div class="grf-desk"><aside class="grf-card"><div class="grf-listbar">' + modes + sess + '</div>'
+      + '<input id="grf-q" class="grf-search" placeholder="' + (state.listMode === 'az' ? 'Archer, licence, club…' : 'Club, archer, licence…') + '" aria-label="Rechercher" autocomplete="off" value="' + esc(state.q) + '">'
+      + '<div class="grf-clubs">' + list + '</div></aside><div>' + (state.listMode === 'az' ? renderSelection(q) : renderClub(currentClub(), q)) + '</div></div>';
+  }
+
+  function personRow(p, q) {
+    var d = state.desk;
+    var docs = d.config.documents || [];
+    var w = G.canWrite;
+    var open = p.departures.filter(function (x) { return owedOf(x) > 0 && inScope(x); });
+    var allSel = open.length > 0 && open.every(function (x) { return state.selected.has(x.entryId); });
+    var first = p.departures[0] || {};
+    var tariff = first.exempt ? 'exonéré' : first.tariffLabel || (first.unpriced ? 'sans prix' : 'grille Ianseo');
+    var cats = p.departures.map(function (x) { return (x.division + ' ' + x.cls).trim(); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ');
+    var deps = p.departures.map(function (x) {
+      var off = inScope(x) ? '' : ' off';
+      var label = esc(x.sessionLabel || ('Départ ' + x.session));
+      var tip = esc((x.sessionLabel || 'Départ ' + x.session) + (x.targetNo ? ' · cible ' + x.targetNo : '') + ' · ' + ordinal(x.rank) + ' départ' + (x.tariffLabel ? ' · ' + x.tariffLabel : '') + (x.paidCents > 0 && owedOf(x) > 0 ? ' · déjà réglé ' + eur(x.paidCents) : ''));
+      if (x.exempt) return '<span class="grf-dep exempt' + off + '" title="' + tip + '">' + label + ' · exo.</span>';
+      if (x.unpriced) return '<span class="grf-dep unpriced' + off + '" title="' + tip + '">' + label + ' · sans prix</span>';
+      if (x.priceCents === 0) return '<span class="grf-dep free' + off + '" title="' + tip + '">' + label + ' · 0 €</span>';
+      if (owedOf(x) === 0) return '<span class="grf-dep paid' + off + '" title="' + tip + ' · payé">✓ ' + label + ' <span class="num">' + eur(x.priceCents) + '</span></span>';
+      var sel = state.selected.has(x.entryId);
+      return '<label class="grf-dep' + (sel ? ' sel' : '') + off + '" title="' + tip + '"><input type="checkbox" data-dep="' + x.entryId + '"' + (sel ? ' checked' : '') + dis(w) + '>'
+        + label + '<sup>' + ordinal(x.rank) + '</sup> <b class="num">' + eur(owedOf(x)) + '</b></label>';
+    }).join('');
+    var blocked = d.config.requireDocuments && !p.documentsOk;
+    var tools = '<button type="button" class="grf-tog" data-checkin="' + esc(p.key) + '" aria-pressed="' + !!p.checkedIn + '"' + dis(w && !blocked) + (blocked ? ' title="Pièces obligatoires manquantes"' : '') + '>' + (p.checkedIn ? '✓ ' : '') + 'Présent</button>'
+      + docs.map(function (doc) {
+        var on = !!(p.documents && p.documents[doc.id]);
+        var full = docLabel(doc);
+        return '<button type="button" class="grf-tog' + (doc.required ? ' need' : '') + '" data-doc="' + esc(doc.id) + '" data-key="' + esc(p.key) + '" aria-pressed="' + on + '" title="' + esc(full + (doc.required ? ' (obligatoire)' : '')) + '"' + dis(w) + '>' + (on ? '✓ ' : '') + esc(full.split(' ')[0]) + '</button>';
+      }).join('')
+      + (w ? '<details class="grf-more"><summary title="Plus d’actions" aria-label="Plus d’actions pour ' + esc(p.name) + '">⋯</summary><div class="grf-menu">'
+        + '<button type="button" data-exempt="' + esc(p.key) + '" data-on="' + (p.status === 'exempt' ? '0' : '1') + '">' + (p.status === 'exempt' ? 'Retirer l’exonération' : 'Exonérer (bénévole, arbitre…)') + '</button>'
+        + (p.dueCents > 0 ? '<button type="button" data-invoice="person" data-key="' + esc(p.key) + '">Facture de l’archer</button>' : '')
+        + '<button type="button" data-note="' + esc(p.key) + '">' + (p.note ? 'Modifier la note' : 'Ajouter une note') + '</button>'
+        + (state.listMode === 'az' ? '<button type="button" data-unpin="' + esc(p.key) + '">Retirer de la sélection</button>' : '') + '</div></details>' : '');
+    var sub = [p.code, state.listMode === 'az' ? p.club.name : '', cats, tariff].filter(Boolean).join(' · ');
+    return '<div class="grf-archer' + (p.settled ? ' settled' : '') + (q && matches(p, q) ? ' hit' : '') + '">'
+      + '<input type="checkbox" aria-label="Tous les départs de ' + esc(p.name) + '" data-person="' + esc(p.key) + '"' + (allSel ? ' checked' : '') + dis(open.length && w) + '>'
+      + '<div class="grf-who" title="' + esc(p.name + ' · ' + sub + (p.note ? ' · Note : ' + p.note : '')) + '"><b>' + esc(p.name) + (p.note ? ' <span class="grf-muted">✎</span>' : '') + '</b><small>' + esc(sub) + '</small></div>'
+      + '<div class="grf-deps">' + deps + '</div><div class="grf-tools">' + tools + '</div>'
+      + '<div class="grf-amount num">' + eur(p.dueCents) + '<br><span class="grf-pill ' + p.status + '">' + (p.balanceCents < 0 ? 'Avoir ' + eur(-p.balanceCents) : (STATUS[p.status] || p.status)) + '</span></div></div>';
+  }
+
+  function panelActions(extra) {
+    var w = G.canWrite;
+    return '<span class="acts"><button type="button" class="grf-btn ghost" data-select="all" title="Cocher tout ce qui reste dû (dans le départ choisi)"' + dis(w) + '>Tout cocher</button>'
+      + '<button type="button" class="grf-btn ghost" data-select="none" title="Décocher partout, tous clubs">Décocher</button>' + (extra || '') + '</span>';
+  }
+
+  function renderSelection(q) {
+    // A–Z mode: the archers picked in the list on the left, from any club, plus anyone with a tick.
+    var d = state.desk, s = selectionInfo();
+    var keys = {}; state.pinned.forEach(function (k) { keys[k] = true; }); s.owners.forEach(function (k) { keys[k] = true; });
+    var people = d.people.filter(function (p) { return keys[p.key]; });
+    var due = people.reduce(function (t, p) { return t + Math.max(0, p.balanceCents); }, 0);
+    return '<div class="grf-card"><div class="grf-club-head"><h3>Sélection</h3>' + help('selection')
+      + '<span class="figs num">' + plural(people.length, 'archer', 'archers') + (people.length ? ' · reste ' + eur(due) : '') + '</span>'
+      + panelActions(people.length ? '<button type="button" class="grf-btn ghost" data-unpin-all="1">Vider</button>' : '') + '</div>'
+      + (people.length ? people.map(function (p) { return personRow(p, q); }).join('') : '<p class="grf-muted" style="margin:8px 4px">Cliquez sur des archers dans la liste de gauche (tous clubs confondus).</p>')
+      + '</div>' + (G.canWrite ? renderPaybar() : '');
   }
 
   function renderClub(club, q) {
     if (!club) return '';
     var d = state.desk;
-    var docs = d.config.documents || [];
     var w = G.canWrite;
-    var rows = clubPeople(club).map(function (p) {
-      var open = p.departures.filter(function (x) { return owedOf(x) > 0; });
-      var allSel = open.length > 0 && open.every(function (x) { return state.selected.has(x.entryId); });
-      var first = p.departures[0] || {};
-      var tariff = first.exempt ? 'exonéré' : first.tariffLabel || (first.unpriced ? 'sans prix' : 'grille Ianseo');
-      var cats = p.departures.map(function (x) { return (x.division + ' ' + x.cls).trim(); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).join(', ');
-      var deps = p.departures.map(function (x) {
-        var label = esc(x.sessionLabel || ('Départ ' + x.session));
-        var tip = esc((x.sessionLabel || 'Départ ' + x.session) + (x.targetNo ? ' · cible ' + x.targetNo : '') + ' · ' + ordinal(x.rank) + ' départ' + (x.tariffLabel ? ' · ' + x.tariffLabel : '') + (x.paidCents > 0 && owedOf(x) > 0 ? ' · déjà réglé ' + eur(x.paidCents) : ''));
-        if (x.exempt) return '<span class="grf-dep exempt" title="' + tip + '">' + label + ' · exo.</span>';
-        if (x.unpriced) return '<span class="grf-dep unpriced" title="' + tip + '">' + label + ' · sans prix</span>';
-        if (x.priceCents === 0) return '<span class="grf-dep free" title="' + tip + '">' + label + ' · 0 €</span>';
-        if (owedOf(x) === 0) return '<span class="grf-dep paid" title="' + tip + ' · payé">✓ ' + label + ' <span class="num">' + eur(x.priceCents) + '</span></span>';
-        var sel = state.selected.has(x.entryId);
-        return '<label class="grf-dep' + (sel ? ' sel' : '') + '" title="' + tip + '"><input type="checkbox" data-dep="' + x.entryId + '"' + (sel ? ' checked' : '') + dis(w) + '>'
-          + label + '<sup>' + ordinal(x.rank) + '</sup> <b class="num">' + eur(owedOf(x)) + '</b></label>';
-      }).join('');
-      var blocked = d.config.requireDocuments && !p.documentsOk;
-      var tools = '<button type="button" class="grf-tog" data-checkin="' + esc(p.key) + '" aria-pressed="' + !!p.checkedIn + '"' + dis(w && !blocked) + (blocked ? ' title="Pièces obligatoires manquantes"' : '') + '>' + (p.checkedIn ? '✓ ' : '') + 'Présent</button>'
-        + docs.map(function (doc) {
-          var on = !!(p.documents && p.documents[doc.id]);
-          var full = docLabel(doc);
-          return '<button type="button" class="grf-tog' + (doc.required ? ' need' : '') + '" data-doc="' + esc(doc.id) + '" data-key="' + esc(p.key) + '" aria-pressed="' + on + '" title="' + esc(full + (doc.required ? ' (obligatoire)' : '')) + '"' + dis(w) + '>' + (on ? '✓ ' : '') + esc(full.split(' ')[0]) + '</button>';
-        }).join('')
-        + (w ? '<details class="grf-more"><summary title="Plus d’actions" aria-label="Plus d’actions pour ' + esc(p.name) + '">⋯</summary><div class="grf-menu">'
-          + '<button type="button" data-exempt="' + esc(p.key) + '" data-on="' + (p.status === 'exempt' ? '0' : '1') + '">' + (p.status === 'exempt' ? 'Retirer l’exonération' : 'Exonérer (bénévole, arbitre…)') + '</button>'
-          + (p.dueCents > 0 ? '<button type="button" data-invoice="person" data-key="' + esc(p.key) + '">Facture de l’archer</button>' : '')
-          + '<button type="button" data-note="' + esc(p.key) + '">' + (p.note ? 'Modifier la note' : 'Ajouter une note') + '</button></div></details>' : '');
-      return '<div class="grf-archer' + (p.settled ? ' settled' : '') + (q && matches(p, q) ? ' hit' : '') + '">'
-        + '<input type="checkbox" aria-label="Tous les départs de ' + esc(p.name) + '" data-person="' + esc(p.key) + '"' + (allSel ? ' checked' : '') + dis(open.length && w) + '>'
-        + '<div class="grf-who" title="' + esc(p.name + ' · ' + p.code + ' · ' + cats + ' · ' + tariff + (p.note ? ' · Note : ' + p.note : '')) + '"><b>' + esc(p.name) + (p.note ? ' <span class="grf-muted">✎</span>' : '') + '</b><small>' + esc([p.code, cats, tariff].filter(Boolean).join(' · ')) + '</small></div>'
-        + '<div class="grf-deps">' + deps + '</div><div class="grf-tools">' + tools + '</div>'
-        + '<div class="grf-amount num">' + eur(p.dueCents) + '<br><span class="grf-pill ' + p.status + '">' + (p.balanceCents < 0 ? 'Avoir ' + eur(-p.balanceCents) : (STATUS[p.status] || p.status)) + '</span></div></div>';
-    }).join('');
-
+    var rows = clubPeople(club).filter(inSession).map(function (p) { return personRow(p, q); }).join('');
     var keys = {}; club.people.forEach(function (k) { keys[k] = true; });
     var pays = d.payments.filter(function (pay) {
       return (pay.payer && pay.payer.kind === 'club' && pay.payer.key === club.code) || (pay.allocations || []).some(function (a) { return keys[a.person]; });
@@ -213,21 +269,18 @@
         + '<b class="num">' + eur(pay.amountCents) + '</b>'
         + (!pay.cancelledAt && w ? '<button type="button" class="grf-btn danger" data-cancel="' + esc(pay.id) + '">Annuler</button>' : '') + '</div>';
     }).join('') + '</details>' : '';
-
     var bal = Math.max(0, club.balanceCents);
     return '<div class="grf-card"><div class="grf-club-head"><h3>' + esc(club.name) + '</h3>' + help('desk')
       + '<span class="figs num">' + esc(club.code) + ' · dû ' + eur(club.dueCents) + ' · encaissé ' + eur(club.paidCents) + (club.creditCents ? ' · avoir ' + eur(club.creditCents) : '') + (bal ? ' · <b>reste ' + eur(bal) + '</b>' : '') + '</span>'
-      + '<span class="acts"><button type="button" class="grf-btn ghost" data-select="all" title="Cocher tout ce qui reste dû"' + dis(w) + '>Tout cocher</button>'
-      + '<button type="button" class="grf-btn ghost" data-select="none">Décocher</button>'
-      + (club.dueCents > 0 && w ? '<button type="button" class="grf-btn ghost" data-invoice="club" data-key="' + esc(club.code) + '">Facture</button>' : '') + '</span></div>'
-      + rows + payList + '</div>' + (w ? renderPaybar() : '');
+      + panelActions(club.dueCents > 0 && w ? '<button type="button" class="grf-btn ghost" data-invoice="club" data-key="' + esc(club.code) + '">Facture</button>' : '') + '</div>'
+      + (rows || '<p class="grf-muted" style="margin:8px 4px">Aucun archer de ce club dans ce départ.</p>') + payList + '</div>' + (w ? renderPaybar() : '');
   }
 
   function renderPaybar() {
     var s = selectionInfo();
     var amount = state.amount !== '' ? state.amount : (s.total / 100).toFixed(2).replace('.', ',');
     return '<div class="grf-paybar"><div class="grf-card">'
-      + '<span class="grf-sum num">' + eur(s.total) + '<small>' + (s.count ? plural(s.count, 'départ', 'départs') : 'rien de coché') + '</small></span>'
+      + '<span class="grf-sum num">' + eur(s.total) + '<small>' + (s.count ? plural(s.count, 'départ', 'départs') + ' · ' + plural(s.owners.length, 'archer', 'archers') + (s.clubs.length > 1 ? ' · ' + s.clubs.length + ' clubs' : '') : 'rien de coché') + '</small></span>'
       + '<div class="grf-methods" role="group" aria-label="Moyen de paiement">' + METHODS.map(function (m) {
         return '<button type="button" data-method="' + m[0] + '" aria-pressed="' + (state.method === m[0]) + '">' + m[1] + '</button>';
       }).join('') + '</div>'
@@ -245,6 +298,7 @@
         tariffs: JSON.parse(JSON.stringify(c.tariffs || [])),
         documents: JSON.parse(JSON.stringify(c.documents || [])),
         requireDocuments: !!c.requireDocuments,
+        checkInOnPayment: !!c.checkInOnPayment,
         organizer: Object.assign({ mention: 'TVA non applicable, art. 261-7-1° b du CGI' }, c.organizer || {}),
         invoicePrefix: c.invoicePrefix != null ? c.invoicePrefix : ((state.desk.tournament && state.desk.tournament.code) || 'F') + '-'
       };
@@ -284,7 +338,8 @@
       + (rows || '<tr><td colspan="6" class="grf-muted">Aucun tarif : chaque départ prend le prix de la grille Ianseo.</td></tr>') + '</tbody></table></div></div>'
       + '<div class="grf-settings"><div class="grf-card grf-form"><div class="grf-sec grf-label">Pièces à l’accueil ' + help('docs')
       + (G.canWrite ? '<button type="button" class="grf-btn ghost" data-doc-add="1">+ Pièce</button>' : '') + '</div>' + docs
-      + '<label class="grf-docrow"><input type="checkbox" id="grf-reqdocs"' + (dr.requireDocuments ? ' checked' : '') + ro + '> Pas de « présent » sans les pièces obligatoires</label></div>'
+      + '<label class="grf-docrow"><input type="checkbox" id="grf-reqdocs"' + (dr.requireDocuments ? ' checked' : '') + ro + '> Pas de « présent » sans les pièces obligatoires</label>'
+      + '<label class="grf-docrow"><input type="checkbox" id="grf-checkinpay"' + (dr.checkInOnPayment ? ' checked' : '') + ro + '> Encaisser = présent ' + help('checkin') + '</label></div>'
       + '<div class="grf-card grf-form"><div class="grf-sec grf-label">Factures ' + help('invoices') + '</div>'
       + '<span>Organisateur</span><input class="grf-input" data-org="name" value="' + esc(o.name || '') + '"' + ro + '>'
       + '<span>Adresse</span><textarea class="grf-input" rows="2" data-org="address"' + ro + '>' + esc(o.address || '') + '</textarea>'
@@ -333,6 +388,7 @@
       reduction: { on: false, amount: 200 },
       documents: JSON.parse(JSON.stringify(c.documents && c.documents.length ? c.documents : [{ id: 'licence', label: '', required: true }, { id: 'medical', label: '', required: false }])),
       requireDocuments: !!c.requireDocuments,
+      checkInOnPayment: c.checkInOnPayment == null ? true : !!c.checkInOnPayment,
       organizer: Object.assign({ name: d.organizerHint || '', mention: 'TVA non applicable, art. 261-7-1° b du CGI' }, c.organizer || {}),
       invoicePrefix: c.invoicePrefix || ((d.tournament && d.tournament.code) || 'F') + '-',
       replacing: (c.tariffs || []).length > 0
@@ -377,7 +433,8 @@
           + '<label><input type="checkbox" data-wz-docr="' + i + '"' + (doc.required ? ' checked' : '') + '> obligatoire</label>'
           + '<button type="button" class="grf-btn icon" data-wz-docdel="' + i + '" title="Retirer">✕</button></div>';
       }).join('') + '<div class="grf-docrow"><button type="button" class="grf-btn ghost" data-wz-docadd="1">+ Pièce</button></div>'
-        + '<label class="grf-docrow"><input type="checkbox" id="grf-wz-reqdocs"' + (wz.requireDocuments ? ' checked' : '') + '> Pas de « présent » sans les pièces obligatoires</label></div>';
+        + '<label class="grf-docrow"><input type="checkbox" id="grf-wz-reqdocs"' + (wz.requireDocuments ? ' checked' : '') + '> Pas de « présent » sans les pièces obligatoires</label>'
+        + '<label class="grf-docrow"><input type="checkbox" id="grf-wz-checkinpay"' + (wz.checkInOnPayment ? ' checked' : '') + '> Encaisser = présent ' + help('checkin') + '</label></div>';
     } else {
       var o = wz.organizer;
       body = '<div class="grf-form" style="max-width:640px">'
@@ -398,14 +455,14 @@
   function finishWizard(skip) {
     var wz = state.wizard, c = state.desk.config || {};
     var cfg = skip
-      ? { tariffs: c.tariffs || [], documents: c.documents || [], requireDocuments: !!c.requireDocuments, organizer: c.organizer || {}, invoicePrefix: c.invoicePrefix || '', setupDone: true }
+      ? { tariffs: c.tariffs || [], documents: c.documents || [], requireDocuments: !!c.requireDocuments, checkInOnPayment: !!c.checkInOnPayment, organizer: c.organizer || {}, invoicePrefix: c.invoicePrefix || '', setupDone: true }
       : {
         tariffs: wz.tariffs.filter(function (t) { return t.label.trim(); }).map(function (t) {
           var out = { label: t.label.trim(), divisions: [], classes: tariffClasses(t), ageClasses: [], ranks: wizardRanks(t, wz) };
           if (hasBounds(t)) { out.ageMin = t.ageMin; out.ageMax = t.ageMax; }
           return out;
         }),
-        documents: wz.documents, requireDocuments: wz.requireDocuments, organizer: wz.organizer, invoicePrefix: wz.invoicePrefix, setupDone: true
+        documents: wz.documents, requireDocuments: wz.requireDocuments, checkInOnPayment: wz.checkInOnPayment, organizer: wz.organizer, invoicePrefix: wz.invoicePrefix, setupDone: true
       };
     act('config', { cfg: b64(cfg) }, skip ? null : 'Greffe prête : ' + plural(cfg.tariffs.length, 'tarif', 'tarifs') + '.').then(function (res) {
       if (res) { state.wizard = null; state.draft = null; state.dirty = false; state.tab = skip && wz.replacing ? 'settings' : 'desk'; render(); }
@@ -511,11 +568,23 @@
       if (state.dirty && ds.tab !== 'settings') { toast('Réglages non enregistrés : enregistrez ou annulez d’abord.', true); return; }
       state.tab = ds.tab; try { sessionStorage.setItem('grf.tab', ds.tab); } catch (x) { /* ignore */ } render(); return;
     }
-    if (ds.club) { state.club = ds.club; state.selected.clear(); state.amount = ''; render(); return; }
+    if (ds.club) { state.club = ds.club; state.amount = ''; render(); return; } // ticks in other clubs stay
+    if (ds.mode) { state.listMode = ds.mode; try { sessionStorage.setItem('grf.mode', ds.mode); } catch (x) { /* ignore */ } render(); return; }
+    if (ds.pin) {
+      var pp = peopleByKey()[ds.pin];
+      if (state.pinned.has(ds.pin)) { state.pinned.delete(ds.pin); pp.departures.forEach(function (x) { state.selected.delete(x.entryId); }); }
+      else { state.pinned.add(ds.pin); pp.departures.forEach(function (x) { if (owedOf(x) > 0 && inScope(x)) state.selected.add(x.entryId); }); }
+      state.amount = ''; render(); return;
+    }
+    if (ds.unpin) { closeMenus(); state.pinned.delete(ds.unpin); peopleByKey()[ds.unpin].departures.forEach(function (x) { state.selected.delete(x.entryId); }); state.amount = ''; render(); return; }
+    if (ds.unpinAll) { state.pinned.clear(); state.selected.clear(); state.amount = ''; render(); return; }
     if (ds.method) { state.method = ds.method; render(); return; }
     if (ds.select) {
       if (ds.select === 'none') state.selected.clear();
-      else clubPeople(currentClub()).forEach(function (p) { p.departures.forEach(function (x) { if (owedOf(x) > 0) state.selected.add(x.entryId); }); });
+      else {
+        var shown = state.listMode === 'az' ? state.desk.people.filter(function (p) { return state.pinned.has(p.key); }) : clubPeople(currentClub()).filter(inSession);
+        shown.forEach(function (p) { p.departures.forEach(function (x) { if (owedOf(x) > 0 && inScope(x)) state.selected.add(x.entryId); }); });
+      }
       state.amount = ''; render(); return;
     }
     if (b.id === 'grf-pay') { pay(); return; }
@@ -548,16 +617,18 @@
 
   root.addEventListener('change', function (e) {
     var el = e.target, ds = el.dataset, wz = state.wizard;
+    if (el.id === 'grf-session') { state.session = +el.value || 0; try { sessionStorage.setItem('grf.session', String(state.session)); } catch (x) { /* ignore */ } render(); return; }
     if (wz) {
       if (el.id === 'grf-wz-red') { wz.reduction.on = el.checked; render(); }
       else if (ds.wzDocr != null) wz.documents[+ds.wzDocr].required = el.checked;
       else if (el.id === 'grf-wz-reqdocs') wz.requireDocuments = el.checked;
+      else if (el.id === 'grf-wz-checkinpay') wz.checkInOnPayment = el.checked;
       return;
     }
     if (ds.dep) { toggleEntries([+ds.dep], el.checked); render(); return; }
     if (ds.person) {
       var p = peopleByKey()[ds.person];
-      toggleEntries(p.departures.filter(function (x) { return owedOf(x) > 0; }).map(function (x) { return x.entryId; }), el.checked); render(); return;
+      toggleEntries(p.departures.filter(function (x) { return owedOf(x) > 0 && inScope(x); }).map(function (x) { return x.entryId; }), el.checked); render(); return;
     }
     var dr = state.draft;
     if (!dr) return;
@@ -579,6 +650,7 @@
     else if (ds.docr != null) dr.documents[+ds.docr].required = el.checked;
     else if (ds.org) dr.organizer[ds.org] = el.value;
     else if (el.id === 'grf-reqdocs') dr.requireDocuments = el.checked;
+    else if (el.id === 'grf-checkinpay') dr.checkInOnPayment = el.checked;
     else if (el.id === 'grf-prefix') dr.invoicePrefix = el.value;
     else return;
     var wasDirty = state.dirty;
@@ -632,19 +704,22 @@
   function pay() {
     var s = selectionInfo();
     if (!s.count) return;
-    var club = currentClub();
+    var byKey = peopleByKey();
     var person = s.owners.length === 1 ? s.owners[0] : null;
-    var params = { kind: person ? 'person' : 'club', key: person || club.code, entryIds: Array.from(state.selected).join(','), method: state.method, methodLabel: state.methodLabel, reference: state.reference };
+    var clubCode = !person && s.clubs.length === 1 ? s.clubs[0] : null;
+    // One archer -> person; several archers of one club -> club; across clubs -> group (like Quiver+).
+    var params = { kind: person ? 'person' : clubCode ? 'club' : 'group', key: person || clubCode || '', keys: person || clubCode ? '' : s.owners.join(','),
+      entryIds: Array.from(state.selected).join(','), method: state.method, methodLabel: state.methodLabel, reference: state.reference };
     var typed = state.amount.trim();
     if (typed !== '') {
       var cents = Math.round(parseFloat(typed.replace(',', '.')) * 100);
       if (!isFinite(cents) || cents <= 0) { toast('Montant invalide.', true); return; }
       if (cents !== s.total) params.amount = typed;
     }
-    var who = person ? peopleByKey()[person].name : club.name;
+    var who = person ? byKey[person].name : clubCode ? (byKey[s.owners[0]].club.name || clubCode) : plural(s.owners.length, 'archer', 'archers') + ' de ' + s.clubs.length + ' clubs';
     var label = state.method === 'other' ? (state.methodLabel || 'autre') : METHODS.find(function (m) { return m[0] === state.method; })[1].toLowerCase();
     act('pay', params, function (res) {
-      state.selected.clear(); state.amount = ''; state.reference = '';
+      state.selected.clear(); state.pinned.clear(); state.amount = ''; state.reference = '';
       return eur(res.payment.amountCents) + ' encaissés (' + label + ') · ' + who;
     });
   }

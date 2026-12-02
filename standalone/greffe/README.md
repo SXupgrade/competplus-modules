@@ -29,7 +29,7 @@ On peut le relancer depuis « Tarifs et réglages ».
 
 | Onglet | Rôle |
 |---|---|
-| Guichet | Liste des clubs avec leur reste dû. Pour un club : chaque archer, ses départs (cochables un par un), présence, pièces, exonération, facture. Encaissement en bas : moyen de paiement, référence, montant. |
+| Guichet | À gauche, les clubs ou les archers de A à Z, filtrables par départ. À droite, les archers du club, ou la sélection (plusieurs clubs possibles), avec leurs départs cochables un par un, la présence, les pièces, l'exonération et la facture. Encaissement en bas : moyen de paiement, référence, montant. Un même encaissement peut régler des archers de clubs différents. Option « Encaisser = présent ». |
 | Tarifs et réglages | Tarifs dégressifs, pièces à vérifier, organisateur et numérotation des factures. |
 | Bilan | Synthèse, par moyen de paiement, par tarif et rang, par club, journal (avec annulation), factures émises. Export CSV et PDF. |
 

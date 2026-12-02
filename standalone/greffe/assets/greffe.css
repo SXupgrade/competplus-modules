@@ -182,3 +182,11 @@
 .grf-wz-nav { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--g-line); padding-top: 10px; }
 .grf-ages { display: inline-flex; gap: 4px; align-items: center; white-space: nowrap; color: var(--g-muted); font-size: 12.5px; }
 .grf .grf-ages .grf-input { width: 52px; min-width: 52px; text-align: right; }
+
+/* List modes and départ filter */
+.grf-listbar { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.grf-listbar select.grf-input { flex: 1 1 120px; width: auto; padding: 4px 6px; font-size: 12.5px; }
+.grf-seg { display: inline-flex; background: var(--g-soft); border-radius: 10px; padding: 2px; gap: 1px; }
+.grf .grf-seg button { border: 0; background: transparent; border-radius: 8px; padding: 3px 10px; font-size: 12.5px; font-weight: 600; color: var(--g-muted); }
+.grf .grf-seg button[aria-pressed="true"] { background: var(--g-card); color: var(--g-ink); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.grf-dep.off { opacity: .45; }
