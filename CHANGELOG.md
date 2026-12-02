@@ -1,5 +1,17 @@
 # Changelog
 
+## Non publié - Rapport d'arbitrage, module autonome
+
+- Ajout de `standalone/rapport-arbitrage/` (0.1.0) : le rapport d'arbitre de la FFTA (annexe 2 des
+  Règlements sportifs et arbitrage) dans Ianseo, menu Compétition ▸ **Rapport d'arbitrage FFTA**,
+  juste après « Rapport final ».
+  - Trois formulaires selon la compétition : Extérieur et 18 m, Campagne / Nature / 3D,
+    Run-Archery.
+  - Questions ajoutées à `FinalReportQ` (identifiants `F…`, celles d'Ianseo inchangées), réponses
+    dans `FinalReportA`, comme le rapport final d'Ianseo. Droit et verrou du rapport final.
+  - Enregistrement automatique, valeurs reprises d'Ianseo, PDF au format FFTA (rempli ou vierge).
+  - Voir `standalone/rapport-arbitrage/README.md`.
+
 ## Non publié - Result'Anseo, module autonome
 
 - Ajout de `standalone/resultanseo/` (0.5.0) : l'ergonomie des anciens logiciels de résultats des clubs,
