@@ -256,7 +256,7 @@ function ra_state(int $tid): array
         'entries' => ra_entries($tid, $numDist),
         'staff' => ra_staff($tid),
         'staffTypes' => ra_staff_types(),
-        'events' => ra_events($tid),
+        'events' => ra_events_with_off($tid),
         'greffe' => ra_greffe($tid),
         'blocked' => ['entries' => IsBlocked(BIT_BLOCK_PARTICIPANT), 'scores' => IsBlocked(BIT_BLOCK_QUAL), 'competition' => IsBlocked(BIT_BLOCK_TOURDATA)],
         'levels' => ra_levels(),
@@ -915,12 +915,46 @@ function ra_events(int $tid): array
             WHERE EvTournament=$t AND EvTeamEvent=0 GROUP BY EvCode, EvEventName, EvProgr ORDER BY EvProgr, EvCode"));
 }
 
+/** ra_events() plus, per event, how many shoots outside the event it would hold (offCount). */
+function ra_events_with_off(int $tid): array
+{
+    $offCount = [];
+    foreach (ra_offevent_members($tid) as $codes) {
+        foreach ($codes as $c) {
+            $offCount[$c] = ($offCount[$c] ?? 0) + 1;
+        }
+    }
+    return array_map(fn($ev) => $ev + ['offCount' => $offCount[$ev['code']] ?? 0], ra_events($tid));
+}
+
 /** [entryId => [eventCode => Ianseo's rank in that event]] from Individuals (kept by Ianseo from EventClass). */
 function ra_event_members(int $tid): array
 {
     $out = [];
     foreach (ra_rows("SELECT IndId, IndEvent, IndRank FROM Individuals WHERE IndTournament=" . (int)$tid) as $r) {
         $out[(int)$r['IndId']][$r['IndEvent']] = (int)$r['IndRank'];
+    }
+    return $out;
+}
+
+/**
+ * Shoots outside the events: entries that Ianseo's own rule (Qualification/Fun_Qualification
+ * MakeIndividuals: EventClass on division, class, sub-class and add-ons) puts in an event, but that
+ * are not in it — participation to the individual events set to "no" (EnIndFEvent=0), or a licence
+ * status that Ianseo excludes. [entryId => [eventCode, ...]]
+ */
+function ra_offevent_members(int $tid): array
+{
+    $t = (int)$tid;
+    $out = [];
+    foreach (ra_rows("SELECT DISTINCT EnId, EcCode
+        FROM Entries
+        LEFT JOIN ExtraData ON EnId=EdId AND EdType='P'
+        INNER JOIN EventClass ON EnTournament=EcTournament AND EcTeamEvent=0 AND EnDivision=EcDivision AND EnClass=EcClass
+            AND IF(EcSubClass='', TRUE, EcSubClass=EnSubClass) AND (IFNULL(EdExtra,0) & EcExtraAddons) = EcExtraAddons
+        LEFT JOIN Individuals ON IndId=EnId AND IndTournament=EnTournament AND IndEvent=EcCode
+        WHERE EnTournament=$t AND EnAthlete=1 AND IndEvent IS NULL") as $r) {
+        $out[(int)$r['EnId']][] = $r['EcCode'];
     }
     return $out;
 }
@@ -949,8 +983,11 @@ function ra_ranking(int $tid, array $opt): array
     $top = max(0, (int)($opt['top'] ?? 0));
     $withZero = !empty($opt['withZero']);
     $ianseoRanks = $prefix === '' && !$sessions;
+    $withOff = !array_key_exists('offEvent', $opt) || !empty($opt['offEvent']); // on by default
 
     $members = ra_event_members($tid);
+    $off = ra_offevent_members($tid);
+    $offByEvent = [];
     $events = $state['events'];
     $byEvent = [];
     foreach ($state['entries'] as $e) {
@@ -970,10 +1007,27 @@ function ra_ranking(int $tid, array $opt): array
             $e['eventRank'] = $rank;
             $byEvent[$ev][] = $e;
         }
+        if ($withOff) {
+            foreach ($off[$e['id']] ?? [] as $ev) {
+                if ($wanted && !in_array($ev, $wanted, true)) {
+                    continue;
+                }
+                $e['eventRank'] = 0;
+                $offByEvent[$ev][] = $e;
+            }
+        }
     }
     $out = [];
+    // Events first, then — at the end of the listing — the shoots outside the events, under the
+    // name of the event they would belong to, ranked among themselves.
+    $sections = [];
     foreach ($events as $ev) {
-        $rows = $byEvent[$ev['code']] ?? [];
+        $sections[] = [$ev, $byEvent[$ev['code']] ?? [], false];
+    }
+    foreach ($events as $ev) {
+        $sections[] = [$ev, $offByEvent[$ev['code']] ?? [], true];
+    }
+    foreach ($sections as [$ev, $rows, $isOff]) {
         if (!$rows) {
             continue;
         }
@@ -987,7 +1041,7 @@ function ra_ranking(int $tid, array $opt): array
                 $rank = $i + 1;
                 $prev = $sig;
             }
-            $shown = $e['score'] <= 0 ? 0 : ($ianseoRanks && $e['eventRank'] > 0 ? $e['eventRank'] : $rank);
+            $shown = $e['score'] <= 0 ? 0 : (!$isOff && $ianseoRanks && $e['eventRank'] > 0 ? $e['eventRank'] : $rank);
             if ($top && $shown > $top) {
                 continue;
             }
@@ -999,16 +1053,16 @@ function ra_ranking(int $tid, array $opt): array
                 'dist' => array_map(fn($d) => $d['s'], $e['dist']), 'score' => $e['score'], 'gold' => $e['gold'], 'xnine' => $e['xnine'],
             ];
         }
-        if ($ianseoRanks) {
+        if ($ianseoRanks && !$isOff) {
             usort($list, fn($a, $b) => [$a['rank'] ?: PHP_INT_MAX, $a['name']] <=> [$b['rank'] ?: PHP_INT_MAX, $b['name']]);
         }
-        $out[] = ['category' => $ev['code'], 'label' => $ev['name'], 'count' => count($rows), 'rows' => $list];
+        $out[] = ['category' => $ev['code'], 'label' => $ev['name'], 'offEvent' => $isOff, 'count' => count($rows), 'rows' => $list];
     }
     $title = ['general' => 'Classement général', 'regional' => 'Classement régional', 'departmental' => 'Classement départemental'][$scope] ?? 'Classement';
     if ($prefix !== '') {
         $title .= ' (clubs ' . $prefix . '…)';
     }
-    $missing = count(array_filter($state['entries'], fn($e) => empty($members[$e['id']])));
+    $missing = count(array_filter($state['entries'], fn($e) => empty($members[$e['id']]) && empty($off[$e['id']])));
     return ['title' => $title, 'tournament' => $state['tournament'], 'numDist' => $state['numDist'], 'distances' => $state['distances'],
         'groups' => $out, 'withoutEvent' => $missing];
 }

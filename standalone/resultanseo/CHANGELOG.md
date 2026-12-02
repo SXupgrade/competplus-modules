@@ -1,5 +1,14 @@
 # Changelog — Result'Anseo
 
+## 0.5.0
+
+- **Édition classement : tirs hors épreuve en fin de listing**, par défaut (case « avec les tirs
+  hors épreuve »). Ce sont les archers dont la participation aux épreuves individuelles est à « non »
+  dans Ianseo (`EnIndFEvent = 0`) : ils sont classés entre eux, après toutes les épreuves, sous le
+  nom de l'épreuve de leur arme et de leur classe, avec la mention « hors épreuve ». Le PDF l'écrit
+  dans le titre de la section, le CSV dans une colonne « Hors épreuve ».
+- Les tireurs à égalité restent par épreuve, sans les tirs hors épreuve.
+
 ## 0.4.0
 
 - **Édition classement par épreuve**, et non plus par arme × classe. Les épreuves sont celles

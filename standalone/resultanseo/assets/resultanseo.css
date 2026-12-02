@@ -63,6 +63,7 @@
 .ra-intro { margin: 0 0 10px; max-width: 90ch; }
 .ra-keys { margin: 0; line-height: 2; }
 .ra-h3 { margin: 14px 0 8px; font-size: 16px; }
+.ra-ghead.off { background: #f6f6f8; color: var(--r-muted); }
 .ra-ghead { padding: 7px 10px; font-weight: 700; background: #f3f6fb; border-bottom: 1px solid var(--r-line); }
 .ra-scroll { overflow: auto; max-height: 420px; }
 .ra-scroll.tall { max-height: calc(100vh - 200px); min-height: 240px; }

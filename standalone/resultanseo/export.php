@@ -33,7 +33,7 @@ if ($type === 'ranking-csv') {
     header('Content-Disposition: attachment; filename="classement-' . $code . '.csv"');
     $out = fopen('php://output', 'w');
     fwrite($out, "\xEF\xBB\xBF"); // Excel reads the accents
-    $head = ['Épreuve', 'Rang', 'Licence', 'Nom', 'Prénom', 'Catégorie', 'Code club', 'Club', 'Départ', 'Cible'];
+    $head = ['Épreuve', 'Hors épreuve', 'Rang', 'Licence', 'Nom', 'Prénom', 'Catégorie', 'Code club', 'Club', 'Départ', 'Cible'];
     for ($i = 1; $i <= $r['numDist']; $i++) {
         $head[] = 'Distance ' . $i;
     }
@@ -42,7 +42,7 @@ if ($type === 'ranking-csv') {
     fputcsv($out, $head, ';');
     foreach ($r['groups'] as $g) {
         foreach ($g['rows'] as $e) {
-            fputcsv($out, array_merge([$g['label'], $e['rank'] ?: '', $e['code'], $e['name'], $e['firstName'], $e['category'], $e['clubCode'], $e['club'], $e['session'], $e['target']],
+            fputcsv($out, array_merge([$g['label'], !empty($g['offEvent']) ? 'oui' : '', $e['rank'] ?: '', $e['code'], $e['name'], $e['firstName'], $e['category'], $e['clubCode'], $e['club'], $e['session'], $e['target']],
                 array_slice($e['dist'], 0, $r['numDist']), [$e['score'], $e['gold'], $e['xnine']]), ';');
         }
     }
@@ -62,7 +62,7 @@ if ($type === 'ranking-pdf') {
     $header = function (array $g) use ($pdf, $n, $distW, $nameW, $clubW, $golds, $xnine) {
         $pdf->SetFont($pdf->FontStd, 'B', 10);
         $pdf->SetFillColor(231, 238, 249);
-        $pdf->Cell(0, 7, $g['label'] . '  (' . $g['count'] . ')', 1, 1, 'L', 1);
+        $pdf->Cell(0, 7, $g['label'] . '  (' . $g['count'] . ')' . (!empty($g['offEvent']) ? '  —  hors épreuve' : ''), 1, 1, 'L', 1);
         $pdf->SetFont($pdf->FontStd, 'B', 7.5);
         $pdf->Cell(10, 5, 'Rang', 1, 0, 'C');
         $pdf->Cell($nameW, 5, 'Archer', 1, 0, 'L');
@@ -82,7 +82,7 @@ if ($type === 'ranking-pdf') {
     }
     if (!empty($r['withoutEvent'])) {
         $pdf->SetFont($pdf->FontStd, 'I', 8);
-        $pdf->Cell(0, 6, $r['withoutEvent'] . ' engagement(s) hors de toute épreuve Ianseo ne figurent pas dans ce classement.', 0, 1, 'L');
+        $pdf->Cell(0, 6, $r['withoutEvent'] . ' engagement(s) sans épreuve Ianseo correspondante (arme et classe) ne figurent pas dans ce classement.', 0, 1, 'L');
     }
     foreach ($r['groups'] as $g) {
         if (!$pdf->SamePage(18)) {

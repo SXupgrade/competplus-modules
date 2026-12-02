@@ -76,7 +76,15 @@ qualifications et informations de la compétition. Sans le droit, l'écran passe
 - Dès qu'un filtre restreint la liste (région, département, départs) : les rangs sont recalculés
   dans la sélection, au score, puis aux 10, puis aux 9 ; une égalité sur les trois donne le même
   rang.
-- Un engagement rattaché à aucune épreuve n'apparaît pas ; l'écran et le PDF l'indiquent.
+- **Tirs hors épreuve** (option cochée par défaut) : les archers dont la participation aux
+  épreuves individuelles est à « non » dans Ianseo (`EnIndFEvent = 0`, Participants ›
+  Participation aux épreuves) tirent mais ne sont pas dans l'épreuve. Ils sont listés **à la fin**,
+  après toutes les épreuves, sous le **nom de l'épreuve** de leur arme et de leur classe, avec la
+  mention « hors épreuve », classés entre eux. L'épreuve est trouvée par la même règle qu'Ianseo
+  (`EventClass` : arme, classe, sous-classe). Une licence qu'Ianseo écarte des épreuves (statut)
+  est traitée de la même façon.
+- Un engagement dont l'arme et la classe ne correspondent à aucune épreuve n'apparaît pas ; l'écran
+  et le PDF l'indiquent.
 
 ## Points techniques
 

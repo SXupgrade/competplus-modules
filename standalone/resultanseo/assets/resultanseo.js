@@ -422,21 +422,22 @@
 
   // ── Édition classement ─────────────────────────────────────────────────
   function rankingHtml() {
-    const o = S.rankOpt || (S.rankOpt = { scope: 'general', code: String(S.data.tournament.ToCommitee || '').replace(/\D/g, '').slice(0, 4), sessions: [], categories: [], top: '', withZero: false });
+    const o = S.rankOpt || (S.rankOpt = { scope: 'general', code: String(S.data.tournament.ToCommitee || '').replace(/\D/g, '').slice(0, 4), sessions: [], categories: [], top: '', withZero: false, offEvent: true });
     // Ianseo's individual events (an event may group several classes), only those with archers.
-    const cats = (S.data.events || []).filter((ev) => ev.count > 0).map((ev) => [ev.code, ev.name]);
+    const cats = (S.data.events || []).filter((ev) => ev.count > 0 || ev.offCount > 0).map((ev) => [ev.code, ev.name]);
     const r = S.rank;
     const n = S.data.numDist;
     const t = S.data.tournament;
-    const res = r ? (r.groups.length ? r.groups.map((g) => `<div class="ra-card flush" style="margin-bottom:8px"><div class="ra-ghead">${esc(g.label)} <span class="ra-muted">(${g.count})</span></div><table class="ra-table ra-rk"><colgroup><col style="width:56px"><col><col style="width:70px"><col><col style="width:72px">${'<col style="width:62px">'.repeat(n)}<col style="width:70px"><col style="width:50px"><col style="width:50px"></colgroup><thead><tr><th class="num">Rang</th><th>Archer</th><th>Cat.</th><th>Club</th><th>Cible</th>${Array.from({ length: n }, (_, i) => `<th class="num">D${i + 1}</th>`).join('')}<th class="num">Total</th><th class="num">${esc(t.ToGolds || '10')}</th><th class="num">${esc(t.ToXNine || '9')}</th></tr></thead>
+    const res = r ? (r.groups.length ? r.groups.map((g) => `<div class="ra-card flush" style="margin-bottom:8px"><div class="ra-ghead${g.offEvent ? ' off' : ''}">${esc(g.label)} <span class="ra-muted">(${g.count})</span>${g.offEvent ? ' <span class="ra-pill">hors épreuve</span>' : ''}</div><table class="ra-table ra-rk"><colgroup><col style="width:56px"><col><col style="width:70px"><col><col style="width:72px">${'<col style="width:62px">'.repeat(n)}<col style="width:70px"><col style="width:50px"><col style="width:50px"></colgroup><thead><tr><th class="num">Rang</th><th>Archer</th><th>Cat.</th><th>Club</th><th>Cible</th>${Array.from({ length: n }, (_, i) => `<th class="num">D${i + 1}</th>`).join('')}<th class="num">Total</th><th class="num">${esc(t.ToGolds || '10')}</th><th class="num">${esc(t.ToXNine || '9')}</th></tr></thead>
       <tbody>${g.rows.map((e) => `<tr><td class="num"><b>${e.rank || ''}</b></td><td><b>${esc(e.name)}</b> ${esc(e.firstName)}</td><td class="ra-muted">${esc(e.category)}</td><td>${esc(e.club)}</td><td class="mono">${e.target ? e.session + '-' + esc(e.target) : ''}</td>${e.dist.slice(0, n).map((s) => `<td class="num">${s}</td>`).join('')}<td class="num"><b>${e.score}</b></td><td class="num">${e.gold}</td><td class="num">${e.xnine}</td></tr>`).join('')}</tbody></table></div>`).join('')
       : '<div class="ra-card">Aucun archer classé pour cette sélection.</div>')
-      + (r.withoutEvent ? `<p class="ra-note">${r.withoutEvent} engagement(s) ne sont dans aucune épreuve d’Ianseo et n’apparaissent pas : voir Compétition › Épreuves dans Ianseo.</p>` : '') : '';
+      + (r.withoutEvent ? `<p class="ra-note">${r.withoutEvent} engagement(s) ne correspondent à aucune épreuve d’Ianseo (arme et classe) et n’apparaissent pas : voir Compétition › Épreuves dans Ianseo.</p>` : '') : '';
     return `<div class="ra-card ra-ropts"><div class="ra-form">
       <span class="ra-flabel">Classement</span><div class="ra-inline" role="radiogroup" aria-label="Portée">${[['general', 'Général'], ['regional', 'Régional'], ['departmental', 'Départemental']].map(([v, l]) => `<label class="ra-radio"><input type="radio" name="ra-scope" value="${v}"${o.scope === v ? ' checked' : ''}> ${l}</label>`).join('')}
         ${o.scope !== 'general' ? `<input id="ra-rcode" class="ra-input mono w110" value="${esc(o.code)}" placeholder="${o.scope === 'regional' ? 'n° région' : 'n° région+dép.'}" aria-label="Code région ou département"><span class="ra-help" tabindex="0" data-tip="Code club FFTA : 2 chiffres de région, puis 2 de département. Régional : les 2 premiers chiffres ; départemental : les 4 premiers.">?</span>` : ''}</div>
       <span class="ra-flabel">Départs</span><div class="ra-inline">${sessions().map((s) => `<label class="ra-radio"><input type="checkbox" data-rses="${s.order}"${o.sessions.indexOf(s.order) >= 0 ? ' checked' : ''}> ${esc(sesLabel(s.order))}</label>`).join('')}<span class="ra-muted" style="font-size:12px">aucun coché = tous</span></div>
-      <label class="ra-flabel" for="ra-rtop">N premiers</label><div class="ra-inline"><input id="ra-rtop" class="ra-input num w60" type="number" min="0" value="${esc(o.top)}" placeholder="tous"><label class="ra-radio"><input type="checkbox" id="ra-rzero"${o.withZero ? ' checked' : ''}> avec les archers sans score</label></div>
+      <label class="ra-flabel" for="ra-rtop">N premiers</label><div class="ra-inline"><input id="ra-rtop" class="ra-input num w60" type="number" min="0" value="${esc(o.top)}" placeholder="tous"><label class="ra-radio"><input type="checkbox" id="ra-rzero"${o.withZero ? ' checked' : ''}> avec les archers sans score</label>
+        <label class="ra-radio"><input type="checkbox" id="ra-roff"${o.offEvent ? ' checked' : ''}> avec les tirs hors épreuve (en fin de liste)</label><span class="ra-help" tabindex="0" data-tip="Archers dont la participation aux épreuves individuelles est à « non » dans Ianseo (Participants › Participation aux épreuves) : ils tirent mais ne sont pas classés dans l’épreuve. Ils sont listés après toutes les épreuves, sous le nom de l’épreuve de leur arme et de leur classe, classés entre eux.">?</span></div>
       <span class="ra-flabel">Épreuves</span><div><div class="ra-cats">${cats.map(([v, l]) => `<label class="ra-radio"><input type="checkbox" data-rcat="${esc(v)}"${o.categories.indexOf(v) >= 0 ? ' checked' : ''}> ${esc(l)}</label>`).join('')}</div>
         <button type="button" class="ra-btn ghost sm" data-act="catsAll">Toutes</button> <button type="button" class="ra-btn ghost sm" data-act="catsNone">Aucune (= toutes)</button>${cats.length ? '' : ' <span class="ra-muted">Aucune épreuve individuelle dans Ianseo.</span>'}</div></div>
       <div class="ra-bar" style="margin-top:8px"><button type="button" class="ra-btn" data-act="rankShow">Afficher</button><button type="button" class="ra-btn ghost" data-act="rankPdf">PDF</button><button type="button" class="ra-btn ghost" data-act="rankCsv">Tableur (CSV)</button>
@@ -445,7 +446,7 @@
   }
   const rankParams = () => {
     const o = S.rankOpt;
-    return { scope: o.scope, code: o.code, sessions: o.sessions, categories: o.categories, top: +o.top || 0, withZero: o.withZero };
+    return { scope: o.scope, code: o.code, sessions: o.sessions, categories: o.categories, top: +o.top || 0, withZero: o.withZero, offEvent: o.offEvent };
   };
 
   // ── Listes ──────────────────────────────────────────────────────────────
@@ -732,6 +733,7 @@
     if (el.dataset.rses) { const n = +el.dataset.rses; const a = S.rankOpt.sessions; el.checked ? a.push(n) : a.splice(a.indexOf(n), 1); return; }
     if (el.dataset.rcat) { const v = el.dataset.rcat; const a = S.rankOpt.categories; el.checked ? a.push(v) : a.splice(a.indexOf(v), 1); return; }
     if (el.id === 'ra-rzero') { S.rankOpt.withZero = el.checked; return; }
+    if (el.id === 'ra-roff') { S.rankOpt.offEvent = el.checked; return; }
     if (S.modal && S.modal.kind === 'entry' && (el.dataset.f === 'division' || el.dataset.f === 'cls' || el.name === 'm-sex' || el.dataset.f === 'dob')) {
       readModal();
       const d = S.modal.d;
