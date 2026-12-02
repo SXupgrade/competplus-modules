@@ -1,5 +1,12 @@
 # Changelog
 
+## Non publié - Apparence, module autonome
+
+- Ajout de `standalone/apparence/` (0.1.0) : les couleurs d'Ianseo, menu Modules ▸ Apparence.
+  Mode sombre, préréglages (Nuit, Océan, Forêt, Terracotta, Lavande), couleurs personnalisées
+  avec alerte de contraste, aperçu immédiat ; pour ce poste ou pour toute l'installation.
+  Voir `standalone/apparence/README.md`.
+
 ## Non publié - Rapport d'arbitrage, module autonome
 
 - Ajout de `standalone/rapport-arbitrage/` (0.1.0) : le rapport d'arbitre de la FFTA (annexe 2 des

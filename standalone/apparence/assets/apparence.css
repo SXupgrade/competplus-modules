@@ -1,0 +1,44 @@
+/* Apparence — scoped under .app. Built on Ianseo's own colour variables, so this page follows the
+   theme being previewed. */
+.app { font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--black); max-width: 1300px; margin: 8px auto; padding: 0 12px 24px; text-align: left; }
+.app *, .app *::before, .app *::after { box-sizing: border-box; }
+.app button, .app input { font: inherit; }
+.app button { cursor: pointer; }
+.app :focus-visible { outline: 3px solid var(--text-primary); outline-offset: 2px; }
+.app-head h2 { margin: 0 0 2px; font-size: 20px; color: var(--header-dark); }
+.app-head p { margin: 0 0 12px; }
+.app small, .app-muted { color: var(--text-muted); font-size: 12.5px; }
+.app-note { margin-top: 10px; max-width: 90ch; }
+
+.app-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+.app .app-card { border: 2px solid var(--table-background); background: var(--row-background); color: var(--black); border-radius: 14px; padding: 8px; text-align: left; display: grid; gap: 4px; }
+.app .app-card:hover { border-color: var(--input-border); }
+.app .app-card[aria-pressed="true"] { border-color: var(--header-dark); box-shadow: 0 0 0 2px var(--header-dark); }
+.app-name { font-weight: 700; }
+.app-name small { font-weight: 600; margin-left: 4px; }
+.app-desc { font-size: 12.5px; color: var(--text-muted); }
+
+/* Mini Ianseo page */
+.app-mock { border-radius: 9px; overflow: hidden; font: 10.5px/1.3 Verdana, Arial, sans-serif; border: 1px solid rgba(127,127,127,.25); padding-bottom: 6px; }
+.app-mock .m-top { font-weight: 700; padding: 5px 6px 3px; }
+.app-mock .m-menu { padding: 3px 6px; margin: 0 4px 5px; border-radius: 3px; font-weight: 600; white-space: nowrap; overflow: hidden; }
+.app-mock .m-title { margin: 0 4px; padding: 3px 6px; font-weight: 700; text-align: center; }
+.app-mock .m-row { margin: 1px 4px 0; padding: 2px 6px; display: grid; grid-template-columns: 28px 1fr 34px; }
+.app-mock .m-row span:last-child, .app-mock .m-row b:last-child { text-align: right; }
+
+/* Custom colours */
+.app-panel { margin-top: 14px; background: var(--row-background); border: 1px solid var(--table-background); border-radius: 12px; padding: 10px 12px; }
+.app-panel h3 { margin: 0 0 8px; font-size: 15px; color: var(--header-dark); }
+.app-pickers { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 8px 14px; }
+.app-pick { display: grid; grid-template-columns: 44px minmax(0, 1fr) 86px; gap: 8px; align-items: center; }
+.app-pick input[type="color"] { width: 44px; height: 34px; border: 1px solid var(--input-border); border-radius: 8px; padding: 2px; background: var(--text-white); }
+.app-pick span { display: grid; min-width: 0; }
+.app .app-hex { width: 86px; border: 1.5px solid var(--input-border); border-radius: 8px; padding: 4px 6px; font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--text-white); color: var(--black); }
+.app-from { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+.app .app-chip { border: 1px solid var(--input-border); background: var(--text-white); color: var(--header-dark); border-radius: 999px; padding: 2px 10px; font-size: 12.5px; }
+.app-warn { margin: 10px 0 0; padding: 6px 10px 6px 26px; border-radius: 8px; background: var(--bg-yellow); color: var(--black); font-size: 13px; }
+
+.app-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 14px; }
+.app .app-btn { border: 0; border-radius: 999px; padding: 7px 16px; font-weight: 600; background: var(--header-dark); color: var(--row-main-text); }
+.app .app-btn.ghost { background: var(--row-background); color: var(--header-dark); border: 1.5px solid var(--input-border); padding: 5.5px 14px; }
+.app-msg { font-size: 13px; color: var(--text-muted); }
