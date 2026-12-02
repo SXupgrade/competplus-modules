@@ -168,3 +168,15 @@
 .grf-toast.bad { background: #b91c1c; }
 .grf-toast[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .grf * { transition: none !important; } }
+
+/* Set-up wizard */
+.grf-steps { display: flex; gap: 6px; flex-wrap: wrap; }
+.grf-step { font-size: 13px; font-weight: 600; color: var(--g-muted); background: var(--g-soft); border-radius: 999px; padding: 3px 12px; }
+.grf-step.on { background: var(--g-accent); color: #fff; }
+.grf-step.done { background: var(--g-ok-bg); color: var(--g-ok); }
+.grf-wizard { display: grid; gap: 10px; max-width: 980px; }
+.grf-wz-tariffs td .grf-input { min-width: 0; }
+.grf-wz-tariffs td:first-child .grf-input { min-width: 140px; }
+.grf-wz-row { display: flex; gap: 8px 14px; align-items: center; flex-wrap: wrap; }
+.grf-wz-check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
+.grf-wz-nav { display: flex; gap: 8px; align-items: center; border-top: 1px solid var(--g-line); padding-top: 10px; }

@@ -1,5 +1,25 @@
 # Changelog — Greffe
 
+## 0.2.0
+
+- **Assistant de mise en route** : il s'ouvre quand la compétition n'a aucun tarif, et on peut le
+  relancer depuis « Tarifs et réglages ». Il a trois étapes.
+  1. **Tarifs**, proposés d'après l'âge des classes de la compétition (Ianseo, Divisions et
+     classes) :
+     - **Jeune**, 8 € : classes comprises entre 1 et 19 ans ;
+     - **Adulte**, 10 € : classes à partir de 20 ans ;
+     - une classe qui couvre les deux (par exemple Découverte, 1 à 127 ans) reçoit son propre tarif
+       à 8 €, au nom de la classe. Les classes de même tranche d'âge sont regroupées (Découverte
+       Homme et Femme donnent « Découverte »).
+
+     Une option ajoute une réduction pour chaque départ supplémentaire (2 € par défaut). Noms,
+     prix et tarifs restent modifiables, on peut en ajouter et en retirer.
+  2. **Accueil** : pièces à vérifier et option « pas de présent sans les pièces obligatoires ».
+  3. **Factures** : organisateur (pré-rempli avec le club organisateur d'Ianseo), adresse,
+     SIRET / RNA, mention légale, préfixe des numéros.
+
+  « Plus tard » ferme l'assistant sans le rouvrir ensuite (`cfg.setupDone`, ignoré par Compet+).
+
 ## 0.1.3
 
 - **Corrigé : « Erreur d'affichage : Invalid currency code : € ».** La devise d'Ianseo

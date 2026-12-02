@@ -93,6 +93,20 @@ function grf_invoices(int $tid): array
     return $out;
 }
 
+/**
+ * Athlete classes of the competition with their age range (Ianseo's Divisions × Classes set-up):
+ * the set-up wizard proposes tariffs from these ages.
+ */
+function grf_classes(int $tid): array
+{
+    $t = (int)$tid;
+    return array_map(fn($r) => [
+        'id' => (string)$r['ClId'], 'label' => (string)($r['ClDescription'] ?? ''), 'from' => (int)$r['ClAgeFrom'], 'to' => (int)$r['ClAgeTo'],
+        'entries' => (int)$r['n'],
+    ], grf_rows("SELECT ClId, ClDescription, ClAgeFrom, ClAgeTo, (SELECT COUNT(*) FROM Entries WHERE EnTournament=$t AND EnClass=ClId AND EnAthlete=1) AS n
+        FROM Classes WHERE ClTournament=$t AND ClAthlete='1' ORDER BY ClViewOrder, ClId"));
+}
+
 function grf_find_person(array $ledger, string $key): array
 {
     foreach ($ledger['people'] as $person) {
@@ -125,6 +139,8 @@ function grf_desk(int $tid): array
         'sessions' => $bundle['sessions'],
         'config' => $bundle['config'],
         'accPrices' => $bundle['accPrices'],
+        'classes' => grf_classes($tid),
+        'organizerHint' => (string)(grf_rows('SELECT ToComDescr FROM Tournament WHERE ToId=' . (int)$tid)[0]['ToComDescr'] ?? ''),
         'people' => $ledger['people'],
         'clubs' => $ledger['clubs'],
         'totals' => $ledger['totals'],
@@ -409,6 +425,8 @@ function grf_save_config(int $tid, array $in): array
             'mention' => mb_substr(trim((string)($org['mention'] ?? '')), 0, 120),
         ],
         'invoicePrefix' => mb_substr(trim((string)($in['invoicePrefix'] ?? '')), 0, 20),
+        // Set-up wizard done (or skipped): not shown again. Unknown to Compet+, which ignores it.
+        'setupDone' => !empty($in['setupDone']) || !empty($current['setupDone']),
     ]);
     grf_put($tid, 'cfg', $config);
     return $config;

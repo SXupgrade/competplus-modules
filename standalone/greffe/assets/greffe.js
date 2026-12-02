@@ -29,12 +29,13 @@
     tariffs: 'Un prix par départ, dans l’ordre où l’archer tire ; le dernier prix vaut pour les départs suivants. Armes, classes, âges : vide = tous ; « U18* » = toutes les classes qui commencent par U18. Le tarif le plus précis l’emporte. Sans tarif : grille de prix d’Ianseo (Accréditation › Tarifs).',
     docs: 'Pièces à cocher à l’accueil. « Obligatoire » : signalée en orange tant qu’elle manque.',
     invoices: 'Numérotation commune avec Compet+ : une seule suite de factures par compétition.',
+    wizard: 'Proposé d’après l’âge des classes de la compétition (Ianseo › Divisions et classes) : 1 à 19 ans = Jeune, 20 ans et plus = Adulte ; une classe qui couvre les deux (ex. Découverte 1–127 ans) a son propre tarif. Tout reste modifiable ensuite dans Tarifs et réglages.',
     report: 'Encaissé = somme des paiements non annulés. Avoirs = trop-perçus (club ou archer). Exonérations = prix non demandé aux archers exonérés.'
   };
 
   var state = {
     desk: null, tab: 'desk', club: null, q: '', selected: new Set(), method: 'cheque', methodLabel: '', reference: '',
-    amount: '', busy: false, draft: null, dirty: false, focusNew: false
+    amount: '', busy: false, draft: null, dirty: false, focusNew: false, wizard: null
   };
   try { state.tab = sessionStorage.getItem('grf.tab') || 'desk'; } catch (e) { /* private mode */ }
 
@@ -127,6 +128,7 @@
     var d = state.desk;
     if (!G.hasTournament) { root.innerHTML = '<p>Ouvrez d’abord une compétition dans Ianseo.</p>'; return; }
     if (!d) { root.innerHTML = '<p class="grf-muted">Chargement…</p>'; return; }
+    if (state.wizard) { root.innerHTML = renderWizard(); return; }
     var r = d.report;
     root.innerHTML = '<div class="grf-top"><h2>Greffe</h2><div class="grf-tabs" role="tablist" aria-label="Sections">'
       + [['desk', 'Guichet'], ['settings', 'Tarifs et réglages'], ['report', 'Bilan']].map(function (x) {
@@ -276,7 +278,7 @@
     var o = dr.organizer;
     return '<div class="grf-card"><div class="grf-sec"><h3>Tarifs</h3>' + help('tariffs')
       + (acc.length ? '<small class="grf-muted">Sans tarif : grille Ianseo (' + acc.map(function (a) { return esc(a.divClass) + ' ' + eur(a.priceCents); }).join(', ') + ')</small>' : '')
-      + (G.canWrite ? '<button type="button" class="grf-btn" data-tf-add="1">+ Tarif</button>' : '') + '</div>'
+      + (G.canWrite ? '<button type="button" class="grf-btn ghost" data-wz="open" style="margin-left:auto">Assistant</button><button type="button" class="grf-btn" data-tf-add="1" style="margin-left:0">+ Tarif</button>' : '') + '</div>'
       + '<div class="grf-tbl grf-tariffs"><table><thead><tr><th>Nom</th><th>Armes</th><th>Classes</th><th>Âges</th><th>Prix par départ (€)</th><th></th></tr></thead><tbody>'
       + (rows || '<tr><td colspan="6" class="grf-muted">Aucun tarif : chaque départ prend le prix de la grille Ianseo.</td></tr>') + '</tbody></table></div></div>'
       + '<div class="grf-settings"><div class="grf-card grf-form"><div class="grf-sec grf-label">Pièces à l’accueil ' + help('docs')
@@ -290,6 +292,125 @@
       + '<span>Préfixe</span><input class="grf-input" id="grf-prefix" value="' + esc(dr.invoicePrefix) + '"' + ro + '></div></div>'
       + (G.canWrite && state.dirty ? '<div class="grf-savebar"><span>Modifications non enregistrées</span><button type="button" class="grf-btn ghost" data-settings="reset">Annuler</button>'
         + '<button type="button" class="grf-btn" data-settings="save">Enregistrer</button></div>' : '');
+  }
+
+  // ── Set-up wizard ────────────────────────────────────────────────────────
+  // Proposed from the ages of the competition's classes (Ianseo: Divisions × Classes):
+  // 1–19 years = "Jeune", 20 years and more = "Adulte"; a class whose range spans both
+  // (typically "Découverte", 1–127) gets a tariff of its own, named after it.
+  var YOUTH_MAX = 19;
+
+  function commonName(classes) {
+    var labels = classes.map(function (c) { return c.label || c.id; });
+    if (labels.length === 1) return labels[0];
+    var words = labels[0].split(/\s+/), shared = [];
+    for (var i = 0; i < words.length; i++) {
+      if (labels.every(function (l) { return l.split(/\s+/)[i] === words[i]; })) shared.push(words[i]); else break;
+    }
+    return shared.length ? shared.join(' ') : labels.join(' / ');
+  }
+
+  function proposeTariffs(classes) {
+    if (!classes.length) return [{ label: 'Tarif unique', classes: [], price: 1000 }];
+    var young = [], adult = [], others = [], groups = {};
+    classes.forEach(function (c) {
+      if (c.from >= 1 && c.to <= YOUTH_MAX) young.push(c);
+      else if (c.from > YOUTH_MAX) adult.push(c);
+      else { var k = c.from + '-' + c.to; if (!groups[k]) { groups[k] = []; others.push(groups[k]); } groups[k].push(c); }
+    });
+    var list = [];
+    if (young.length) list.push({ label: 'Jeune', classes: young.map(function (c) { return c.id; }), price: 800 });
+    if (adult.length) list.push({ label: 'Adulte', classes: adult.map(function (c) { return c.id; }), price: 1000 });
+    others.forEach(function (g) { list.push({ label: commonName(g), classes: g.map(function (c) { return c.id; }), price: 800 }); });
+    return list;
+  }
+
+  function initWizard() {
+    var d = state.desk, c = d.config || {};
+    return {
+      step: 1,
+      tariffs: proposeTariffs(d.classes || []),
+      reduction: { on: false, amount: 200 },
+      documents: JSON.parse(JSON.stringify(c.documents && c.documents.length ? c.documents : [{ id: 'licence', label: '', required: true }, { id: 'medical', label: '', required: false }])),
+      requireDocuments: !!c.requireDocuments,
+      organizer: Object.assign({ name: d.organizerHint || '', mention: 'TVA non applicable, art. 261-7-1° b du CGI' }, c.organizer || {}),
+      invoicePrefix: c.invoicePrefix || ((d.tournament && d.tournament.code) || 'F') + '-',
+      replacing: (c.tariffs || []).length > 0
+    };
+  }
+
+  function wizardRanks(t, wz) {
+    return wz.reduction.on && wz.reduction.amount > 0 ? [t.price, Math.max(0, t.price - wz.reduction.amount)] : [t.price];
+  }
+
+  function renderWizard() {
+    var wz = state.wizard, d = state.desk;
+    var byId = {}; (d.classes || []).forEach(function (c) { byId[c.id] = c; });
+    var steps = ['Tarifs', 'Accueil', 'Factures'].map(function (s, i) {
+      return '<span class="grf-step' + (wz.step === i + 1 ? ' on' : wz.step > i + 1 ? ' done' : '') + '">' + (i + 1) + '. ' + s + '</span>';
+    }).join('');
+    var body = '';
+    if (wz.step === 1) {
+      var covered = {};
+      wz.tariffs.forEach(function (t) { t.classes.forEach(function (id) { covered[id] = true; }); });
+      var missing = (d.classes || []).filter(function (c) { return !covered[c.id]; });
+      body = (wz.replacing ? '<p class="grf-flag bad" style="display:inline-block">Remplace les tarifs actuels</p>' : '')
+        + '<div class="grf-tbl"><table class="grf-wz-tariffs"><thead><tr><th>Tarif</th><th>1er départ (€)</th>' + (wz.reduction.on ? '<th>Départs suivants</th>' : '') + '<th>Classes</th><th></th></tr></thead><tbody>'
+        + wz.tariffs.map(function (t, i) {
+          var chips = t.classes.map(function (id) {
+            var c = byId[id] || { label: id, from: '?', to: '?', entries: 0 };
+            return '<span class="grf-tag" title="' + esc(c.label + ' · ' + c.from + '–' + c.to + ' ans · ' + plural(c.entries, 'archer', 'archers')) + '">' + esc(id) + '</span>';
+          }).join(' ');
+          var r = wizardRanks(t, wz);
+          return '<tr><td><input class="grf-input" data-wz-label="' + i + '" aria-label="Nom du tarif" value="' + esc(t.label) + '"></td>'
+            + '<td><input class="grf-input num" data-wz-price="' + i + '" inputmode="decimal" aria-label="Prix du 1er départ" style="width:80px;text-align:right" value="' + (t.price / 100).toFixed(2).replace('.', ',') + '"></td>'
+            + (wz.reduction.on ? '<td class="num grf-muted">' + eur(r[1]) + '</td>' : '')
+            + '<td>' + (t.classes.length ? chips : '<input class="grf-input" data-wz-classes="' + i + '" placeholder="codes, ex. U18H, U18F (vide = tous)" value="' + esc(t.typed || '') + '">') + '</td>'
+            + '<td class="r"><button type="button" class="grf-btn icon" data-wz-del="' + i + '" title="Retirer ce tarif">✕</button></td></tr>';
+        }).join('') + '</tbody></table></div>'
+        + (missing.length ? '<p class="grf-muted">Classes sans tarif : ' + missing.map(function (c) { return '<span class="grf-tag" title="' + esc(c.label) + '">' + esc(c.id) + '</span>'; }).join(' ') + '</p>' : '')
+        + '<div class="grf-wz-row"><button type="button" class="grf-btn ghost" data-wz-add="1">+ Tarif</button>'
+        + '<label class="grf-wz-check"><input type="checkbox" id="grf-wz-red"' + (wz.reduction.on ? ' checked' : '') + '> Réduction pour chaque départ supplémentaire</label>'
+        + (wz.reduction.on ? '<label class="grf-wz-check">de <input class="grf-input num" id="grf-wz-redamt" inputmode="decimal" style="width:70px;text-align:right" value="' + (wz.reduction.amount / 100).toFixed(2).replace('.', ',') + '"> €</label>' : '')
+        + help('wizard') + '</div>';
+    } else if (wz.step === 2) {
+      body = '<div class="grf-form" style="max-width:560px">' + wz.documents.map(function (doc, i) {
+        return '<div class="grf-docrow"><input class="grf-input" data-wz-docl="' + i + '" aria-label="Pièce" value="' + esc(docLabel(doc)) + '">'
+          + '<label><input type="checkbox" data-wz-docr="' + i + '"' + (doc.required ? ' checked' : '') + '> obligatoire</label>'
+          + '<button type="button" class="grf-btn icon" data-wz-docdel="' + i + '" title="Retirer">✕</button></div>';
+      }).join('') + '<div class="grf-docrow"><button type="button" class="grf-btn ghost" data-wz-docadd="1">+ Pièce</button></div>'
+        + '<label class="grf-docrow"><input type="checkbox" id="grf-wz-reqdocs"' + (wz.requireDocuments ? ' checked' : '') + '> Pas de « présent » sans les pièces obligatoires</label></div>';
+    } else {
+      var o = wz.organizer;
+      body = '<div class="grf-form" style="max-width:640px">'
+        + '<span>Organisateur</span><input class="grf-input" data-wz-org="name" value="' + esc(o.name || '') + '">'
+        + '<span>Adresse</span><textarea class="grf-input" rows="2" data-wz-org="address">' + esc(o.address || '') + '</textarea>'
+        + '<span>SIRET / RNA</span><input class="grf-input" data-wz-org="legalId" value="' + esc(o.legalId || '') + '">'
+        + '<span>Mention légale</span><input class="grf-input" data-wz-org="mention" value="' + esc(o.mention || '') + '">'
+        + '<span>Préfixe des numéros</span><input class="grf-input" id="grf-wz-prefix" value="' + esc(wz.invoicePrefix) + '"></div>';
+    }
+    return '<div class="grf-top"><h2>Greffe</h2><span class="grf-steps">' + steps + '</span></div>'
+      + '<div class="grf-card grf-wizard">' + body + '<div class="grf-wz-nav">'
+      + '<button type="button" class="grf-btn icon" data-wz="skip" style="font-size:13px">' + (wz.replacing ? 'Annuler' : 'Plus tard') + '</button><span class="grf-grow"></span>'
+      + (wz.step > 1 ? '<button type="button" class="grf-btn ghost" data-wz="prev">Précédent</button>' : '')
+      + (wz.step < 3 ? '<button type="button" class="grf-btn" data-wz="next">Suivant</button>' : '<button type="button" class="grf-btn ok" data-wz="finish">Terminer</button>')
+      + '</div></div>';
+  }
+
+  function finishWizard(skip) {
+    var wz = state.wizard, c = state.desk.config || {};
+    var cfg = skip
+      ? { tariffs: c.tariffs || [], documents: c.documents || [], requireDocuments: !!c.requireDocuments, organizer: c.organizer || {}, invoicePrefix: c.invoicePrefix || '', setupDone: true }
+      : {
+        tariffs: wz.tariffs.filter(function (t) { return t.label.trim(); }).map(function (t) {
+          var classes = t.classes.length ? t.classes : String(t.typed || '').split(',').map(function (s) { return s.trim().toUpperCase(); }).filter(Boolean);
+          return { label: t.label.trim(), divisions: [], classes: classes, ageClasses: [], ranks: wizardRanks(t, wz) };
+        }),
+        documents: wz.documents, requireDocuments: wz.requireDocuments, organizer: wz.organizer, invoicePrefix: wz.invoicePrefix, setupDone: true
+      };
+    act('config', { cfg: b64(cfg) }, skip ? null : 'Greffe prête : ' + plural(cfg.tariffs.length, 'tarif', 'tarifs') + '.').then(function (res) {
+      if (res) { state.wizard = null; state.draft = null; state.dirty = false; state.tab = skip && wz.replacing ? 'settings' : 'desk'; render(); }
+    });
   }
 
   // ── Report ───────────────────────────────────────────────────────────────
@@ -374,6 +495,19 @@
     var b = e.target.closest('button');
     if (!b || b.disabled) return;
     var ds = b.dataset;
+    var wz = state.wizard;
+    if (ds.wz === 'open') { if (state.dirty) { toast('Réglages non enregistrés : enregistrez ou annulez d’abord.', true); return; } state.wizard = initWizard(); render(); return; }
+    if (wz) {
+      if (ds.wz === 'next') { wz.step++; render(); return; }
+      if (ds.wz === 'prev') { wz.step--; render(); return; }
+      if (ds.wz === 'skip') { if (wz.replacing) { state.wizard = null; render(); } else finishWizard(true); return; }
+      if (ds.wz === 'finish') { finishWizard(false); return; }
+      if (ds.wzDel != null) { wz.tariffs.splice(+ds.wzDel, 1); render(); return; }
+      if (ds.wzAdd) { wz.tariffs.push({ label: 'Nouveau tarif', classes: [], price: 800 }); render(); return; }
+      if (ds.wzDocdel != null) { wz.documents.splice(+ds.wzDocdel, 1); render(); return; }
+      if (ds.wzDocadd) { wz.documents.push({ id: '', label: 'Nouvelle pièce', required: false }); render(); return; }
+      return;
+    }
     if (ds.tab) {
       if (state.dirty && ds.tab !== 'settings') { toast('Réglages non enregistrés : enregistrez ou annulez d’abord.', true); return; }
       state.tab = ds.tab; try { sessionStorage.setItem('grf.tab', ds.tab); } catch (x) { /* ignore */ } render(); return;
@@ -414,7 +548,13 @@
   });
 
   root.addEventListener('change', function (e) {
-    var el = e.target, ds = el.dataset;
+    var el = e.target, ds = el.dataset, wz = state.wizard;
+    if (wz) {
+      if (el.id === 'grf-wz-red') { wz.reduction.on = el.checked; render(); }
+      else if (ds.wzDocr != null) wz.documents[+ds.wzDocr].required = el.checked;
+      else if (el.id === 'grf-wz-reqdocs') wz.requireDocuments = el.checked;
+      return;
+    }
     if (ds.dep) { toggleEntries([+ds.dep], el.checked); render(); return; }
     if (ds.person) {
       var p = peopleByKey()[ds.person];
@@ -453,7 +593,21 @@
   }
 
   root.addEventListener('input', function (e) {
-    var el = e.target;
+    var el = e.target, wz = state.wizard;
+    if (wz) {
+      var dsw = el.dataset;
+      var cents = Math.round(parseFloat(String(el.value).replace(',', '.')) * 100);
+      var okCents = isFinite(cents) && cents >= 0;
+      // Stored while typing, never re-rendered here: a re-render on blur would swallow a click on "Suivant".
+      if (dsw.wzPrice != null) { if (okCents) wz.tariffs[+dsw.wzPrice].price = cents; }
+      else if (el.id === 'grf-wz-redamt') { if (okCents) wz.reduction.amount = cents; }
+      else if (dsw.wzLabel != null) wz.tariffs[+dsw.wzLabel].label = el.value;
+      else if (dsw.wzClasses != null) wz.tariffs[+dsw.wzClasses].typed = el.value;
+      else if (dsw.wzDocl != null) wz.documents[+dsw.wzDocl].label = el.value;
+      else if (dsw.wzOrg) wz.organizer[dsw.wzOrg] = el.value;
+      else if (el.id === 'grf-wz-prefix') wz.invoicePrefix = el.value;
+      return;
+    }
     if (el.id === 'grf-q') {
       state.q = el.value; var pos = el.selectionStart; render();
       var again = document.getElementById('grf-q'); if (again) { again.focus(); again.setSelectionRange(pos, pos); }
@@ -498,7 +652,10 @@
   function load() {
     call('desk').then(function (res) {
       if (!res.ok) { fail(res.message || 'Erreur.', true); return; }
-      state.desk = res.desk; render();
+      state.desk = res.desk;
+      var cfg = state.desk.config || {};
+      if (G.canWrite && !(cfg.tariffs || []).length && !cfg.setupDone) state.wizard = initWizard();
+      render();
     });
   }
   if (!G.hasTournament) render(); else load();

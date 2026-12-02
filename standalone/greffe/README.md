@@ -11,6 +11,19 @@ outils peuvent servir en même temps sur une même compétition.
 Installation : depuis Compet+ Store, ou en déposant le dossier `greffe/` dans `Modules/Custom/`.
 Menu **Modules ▸ Greffe**.
 
+## Mise en route
+
+À la première ouverture, si la compétition n'a aucun tarif, un assistant en trois étapes s'ouvre.
+On peut le relancer depuis « Tarifs et réglages ».
+1. **Tarifs**, proposés d'après l'âge des classes d'Ianseo :
+   - Jeune, 8 € : classes entre 1 et 19 ans ;
+   - Adulte, 10 € : classes à partir de 20 ans ;
+   - un tarif à 8 € au nom de chaque classe qui chevauche les deux, comme Découverte (1 à 127 ans).
+
+   Une réduction pour chaque départ supplémentaire peut s'y ajouter.
+2. **Pièces à l'accueil.**
+3. **Factures** (organisateur pré-rempli avec le club organisateur d'Ianseo).
+
 ## Écrans
 
 | Onglet | Rôle |
