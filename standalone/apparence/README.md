@@ -53,11 +53,31 @@ Les impressions PDF d'Ianseo ne changent pas.
   - Poste : cookie `ianseo_apparence`, même format.
   - Les deux sont vérifiés (préréglage connu, couleurs `#rrggbb`) avant d'être utilisés.
 
+## Les modules Compet+ suivent le thème
+
+Quand un thème est actif, Apparence publie aussi un jeu de variables communes, pour les modules :
+
+| Variable | Rôle |
+|---|---|
+| `--app-bg`, `--app-surface`, `--app-soft` | fond de page, cartes, zones discrètes |
+| `--app-text`, `--app-muted`, `--app-line` | texte, texte secondaire, bordures |
+| `--app-primary`, `--app-primary-2`, `--app-primary-soft`, `--app-primary-line`, `--app-on-primary`, `--app-header` | couleur principale et ses déclinaisons, texte posé dessus, en-têtes |
+| `--app-ok`, `--app-warn`, `--app-bad` (+ `-bg`, `-line`) | états : réglé, attention, erreur |
+| `--app-shadow`, `--app-dark` | ombre ; 1 sur un thème sombre |
+| `--app-plate`, `--app-plate-pad` | plaque sombre derrière un logo prévu pour fond sombre (thème clair seulement) |
+
+Chaque module écrit ses couleurs sous la forme `var(--app-surface, #fff)`. Sans thème, ou en « Ianseo
+classique », ces variables n'existent pas : chaque module garde exactement son apparence. Modules
+adaptés : Greffe, Result'Anseo, Rapport d'arbitrage, Tirage au sort, Records, Contrôle des feuilles,
+eArchery (hors scène du jeu), Compet+ Store, Formation Ianseo.
+
+Un nouveau module n'a qu'à faire de même pour suivre le thème.
+
 ## Limites
 
 - Les pages qui fixent leurs couleurs elles-mêmes (styles écrits dans la page, certains écrans
-  d'Ianseo ou de modules) gardent leurs couleurs. Les modules Compet+ (Greffe, Result'Anseo,
-  Rapport d'arbitrage…) gardent leurs cartes claires en mode sombre, sauf Apparence.
+  d'Ianseo, modules d'autres auteurs) gardent leurs couleurs. Les dessins (scène d'eArchery,
+  vignettes et bandeau du Compet+ Store) aussi.
 - Les images d'Ianseo (logos, flèches du menu) ne changent pas ; en mode sombre, le logo du
   bandeau est éclairci.
 

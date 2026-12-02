@@ -1,5 +1,15 @@
 # Changelog — Apparence
 
+## 0.2.0
+
+- **Les modules Compet+ suivent le thème.** Quand un thème est actif, Apparence publie aussi des
+  variables communes `--app-…` (fond, surfaces, texte, couleur principale, en-têtes, états ok /
+  attention / erreur et leurs bordures, ombre). Greffe, Result'Anseo, Rapport d'arbitrage, Tirage au
+  sort, Records, Contrôle des feuilles, eArchery, Compet+ Store et Formation Ianseo les lisent.
+  Sans thème, ou en « Ianseo classique », aucune n'est publiée : chaque module garde son apparence.
+- `--app-plate` : plaque sombre derrière un logo dessiné pour fond sombre (Compet+ Store), sur un
+  thème clair seulement.
+
 ## 0.1.0
 
 Première version.

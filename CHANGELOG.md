@@ -1,5 +1,13 @@
 # Changelog
 
+## Non publié - Les modules suivent le thème d'Apparence
+
+- Apparence 0.2.0 publie, quand un thème est actif, des variables communes `--app-…` (surfaces,
+  texte, couleur principale, états). Greffe 0.4.2, Result'Anseo 0.5.1, Rapport d'arbitrage 0.1.1,
+  Tirage au sort 0.3.1, Records 0.4.1, Contrôle des feuilles 0.4.1 et eArchery 0.2.1 les lisent, avec
+  leurs couleurs d'origine en secours : sans thème, rien ne change. (Compet+ Store 1.1.5, dépôt
+  competplus, et Formation Ianseo, dépôt Formations-ianseo, font de même.)
+
 ## Non publié - Apparence, module autonome
 
 - Ajout de `standalone/apparence/` (0.1.0) : les couleurs d'Ianseo, menu Modules ▸ Apparence.

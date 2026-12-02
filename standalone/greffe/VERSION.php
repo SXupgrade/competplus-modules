@@ -1,2 +1,2 @@
 <?php
-defined('GRF_VERSION') || define('GRF_VERSION', '0.4.1');
+defined('GRF_VERSION') || define('GRF_VERSION', '0.4.2');

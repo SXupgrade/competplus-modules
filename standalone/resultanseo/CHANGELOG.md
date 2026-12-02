@@ -1,5 +1,12 @@
 # Changelog — Result'Anseo
 
+## 0.5.1
+
+- **Suit le module Apparence.** Les couleurs du module lisent les variables `--app-…` publiées par
+  Apparence quand un thème est actif (mode sombre, préréglages, couleurs personnalisées) ; sans
+  thème, ou sans le module, rien ne change. Les variables du module sont déclarées sur `:root` pour
+  que ses fenêtres et messages, ajoutés en bas de page, les voient aussi.
+
 ## 0.5.0
 
 - **Édition classement : tirs hors épreuve en fin de listing**, par défaut (case « avec les tirs

@@ -1,8 +1,16 @@
 /* eArchery — scoped under .ear. Playful but clean, same family as the other
    Compet+ Store modules. */
+:root {
+  --ea-ink: var(--app-text, #0b1f3a);
+  --ea-muted: var(--app-muted, #64748b);
+  --ea-line: var(--app-line, #e2e8f0);
+  --ea-card: var(--app-surface, #fff);
+  --ea-bg: var(--app-bg, #f6f8fc);
+  --ea-accent: var(--app-primary, #16a34a);
+  --ea-accent-2: var(--app-primary-2, #22c55e);
+  --ea-gold: #f2b705;
+}
 .ear {
-  --ea-ink: #0b1f3a; --ea-muted: #64748b; --ea-line: #e2e8f0; --ea-card: #fff; --ea-bg: #f6f8fc;
-  --ea-accent: #16a34a; --ea-accent-2: #22c55e; --ea-gold: #f2b705;
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ea-ink);
   max-width: 960px; margin: 16px auto; padding: 0 14px 30px; text-align: left;
 }
@@ -22,11 +30,11 @@
 .ea-level b { font-size: 17px; }
 .ea-level span { font-weight: 700; color: var(--ea-accent); }
 .ea-level small { color: var(--ea-muted); }
-.ea-level.on { border-color: var(--ea-accent); background: #ecfdf3; }
-.ea-btn { border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 700; background: var(--ea-accent); color: #fff; }
+.ea-level.on { border-color: var(--ea-accent); background: var(--app-ok-bg, #ecfdf3); }
+.ea-btn { border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 700; background: var(--ea-accent); color: var(--app-on-primary, #fff); }
 .ea-btn:hover { filter: brightness(1.07); }
 .ea-btn.big { padding: 15px 40px; font-size: 18px; background: linear-gradient(135deg, var(--ea-accent), var(--ea-accent-2)); box-shadow: 0 10px 24px rgba(22,163,74,.28); }
-.ea-btn.ghost { background: #fff; color: var(--ea-ink); border: 1.5px solid var(--ea-line); }
+.ea-btn.ghost { background: var(--app-surface, #fff); color: var(--ea-ink); border: 1.5px solid var(--ea-line); }
 .ea-btn.small { padding: 6px 14px; font-size: 14px; }
 .ea-how { margin: 18px 0; color: var(--ea-ink); }
 .ea-how summary { cursor: pointer; font-weight: 600; color: var(--ea-accent); }
@@ -35,7 +43,7 @@
 .ea-board-box h3 { margin: 0 0 8px; font-size: 17px; }
 .ea-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .ea-board li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto auto; gap: 10px; align-items: center; background: var(--ea-bg); border-radius: 12px; padding: 8px 12px; }
-.ea-board li.me { background: #fff7d6; outline: 2px solid var(--ea-gold); }
+.ea-board li.me { background: var(--app-warn-bg, #fff7d6); outline: 2px solid var(--ea-gold); }
 .ea-board b { overflow-wrap: anywhere; }
 .ea-board small { color: var(--ea-muted); white-space: nowrap; }
 .ea-rank { font-size: 18px; text-align: center; font-weight: 700; }
@@ -49,7 +57,7 @@
 .ea-stat { background: var(--ea-card); border: 1px solid var(--ea-line); border-radius: 14px; padding: 6px 14px; min-width: 92px; }
 .ea-stat small { display: block; color: var(--ea-muted); font-size: 12px; }
 .ea-stat b { font-size: 20px; font-variant-numeric: tabular-nums; }
-.ea-stat.wind b { color: #0e7490; }
+.ea-stat.wind b { color: var(--app-primary, #0e7490); }
 .ea-hud .ea-btn { margin-left: auto; }
 .ea-stage { position: relative; border-radius: 20px; overflow: hidden; box-shadow: 0 10px 30px rgba(11,31,58,.15); }
 .ea-stage canvas { display: block; width: 100%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
@@ -61,7 +69,7 @@
 .ea-end h2 { font-size: 54px; margin: 6px 0 0; }
 .ea-end h2 small { font-size: 22px; color: var(--ea-muted); }
 .ea-sub { color: var(--ea-muted); margin: 4px 0 8px; }
-.ea-best { font-size: 20px; font-weight: 800; color: #b45309; }
+.ea-best { font-size: 20px; font-weight: 800; color: var(--app-warn, #b45309); }
 .ea-good { font-weight: 700; color: var(--ea-accent); }
 .ea-ends { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 16px 0; }
 .ea-ends div { background: var(--ea-bg); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; }

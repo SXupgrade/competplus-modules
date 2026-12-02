@@ -1,8 +1,18 @@
 /* Tirage au sort — simple, friendly UI, scoped under .toss so Ianseo's own
    styles are untouched. */
+:root {
+  --tz-ink: var(--app-text, #14213d);
+  --tz-muted: var(--app-muted, #64748b);
+  --tz-line: var(--app-line, #e2e8f0);
+  --tz-bg: var(--app-bg, #f6f8fc);
+  --tz-card: var(--app-surface, #fff);
+  --tz-accent: var(--app-primary, #0e7490);
+  --tz-accent-2: var(--app-primary-2, #22b8cf);
+  --tz-gold: #e0a800;
+  --tz-ok: var(--app-ok, #15803d);
+  --tz-bad: var(--app-bad, #b91c1c);
+}
 .toss {
-  --tz-ink: #14213d; --tz-muted: #64748b; --tz-line: #e2e8f0; --tz-bg: #f6f8fc; --tz-card: #fff;
-  --tz-accent: #0e7490; --tz-accent-2: #22b8cf; --tz-gold: #e0a800; --tz-ok: #15803d; --tz-bad: #b91c1c;
   font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--tz-ink);
   max-width: 1080px; margin: 16px auto; padding: 0 14px 30px; text-align: left;
 }
@@ -13,7 +23,7 @@
 .tz-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
 .tz-head h2 { margin: 0; font-size: 28px; letter-spacing: -.01em; }
 .tz-head p { margin: 2px 0 0; color: var(--tz-muted); }
-.tz-chip { background: #e0f2f7; color: var(--tz-accent); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
+.tz-chip { background: var(--app-primary-soft, #e0f2f7); color: var(--tz-accent); border-radius: 999px; padding: 4px 12px; font-size: 13px; font-weight: 600; }
 
 .tz-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
 .tz-main, .tz-side { background: var(--tz-card); border: 1px solid var(--tz-line); border-radius: 20px; box-shadow: 0 6px 24px rgba(20,33,61,.06); }
@@ -24,7 +34,7 @@
 .tz-mode { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 18px 12px; border-radius: 16px;
   border: 2px solid var(--tz-line); background: var(--tz-bg); color: var(--tz-ink); transition: border-color .15s, transform .15s; }
 .tz-mode:hover { transform: translateY(-2px); }
-.tz-mode.on { border-color: var(--tz-accent); background: #ecfbfe; }
+.tz-mode.on { border-color: var(--tz-accent); background: var(--app-primary-soft, #ecfbfe); }
 .tz-mode-ic { font-size: 34px; line-height: 1.2; }
 .tz-mode b { font-size: 16px; }
 .tz-mode small { color: var(--tz-muted); font-size: 13px; }
@@ -32,17 +42,17 @@
 .tz-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; font-weight: 600; font-size: 14px; }
 .tz-field em, .tz-check em { font-weight: 400; font-style: normal; color: var(--tz-muted); }
 .tz-field input, .tz-field textarea, .toss textarea { font: inherit; font-weight: 400; color: var(--tz-ink); border: 1.5px solid var(--tz-line);
-  border-radius: 12px; padding: 11px 13px; width: 100%; background: #fff; }
+  border-radius: 12px; padding: 11px 13px; width: 100%; background: var(--app-surface, #fff); }
 .tz-field input:focus, .tz-field textarea:focus { border-color: var(--tz-accent-2); outline: none; }
 .tz-count { margin: -6px 0 14px; color: var(--tz-muted); font-size: 13px; }
 .tz-check { display: flex; gap: 8px; align-items: flex-start; font-size: 14px; margin: 4px 0 18px; cursor: pointer; }
 .tz-check input { margin-top: 3px; }
 
-.tz-btn { border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 600; background: var(--tz-accent); color: #fff; }
+.tz-btn { border: 0; border-radius: 999px; padding: 10px 20px; font-weight: 600; background: var(--tz-accent); color: var(--app-on-primary, #fff); }
 .tz-btn:hover { filter: brightness(1.08); }
 .tz-btn.big { padding: 15px 28px; font-size: 17px; background: linear-gradient(135deg, var(--tz-accent), var(--tz-accent-2)); box-shadow: 0 8px 20px rgba(14,116,144,.25); }
 .tz-btn.wide { width: 100%; }
-.tz-btn.ghost { background: transparent; color: var(--tz-accent); border: 1.5px solid #bfe3ec; }
+.tz-btn.ghost { background: transparent; color: var(--tz-accent); border: 1.5px solid var(--app-primary-line, #bfe3ec); }
 .tz-btn[disabled] { opacity: .45; cursor: default; box-shadow: none; }
 .tz-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 18px; }
 .tz-error { color: var(--tz-bad); margin-top: 12px; text-align: center; }
@@ -51,7 +61,7 @@
 .tz-hint { color: var(--tz-muted); margin: 10px 0 0; }
 .tz-big { font-size: 22px; font-weight: 700; margin: 6px 0 0; }
 .tz-seal { font-size: 54px; }
-.tz-code { font: 700 30px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; background: #fff8e1; color: #7a5a00;
+.tz-code { font: 700 30px/1.2 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; background: var(--app-warn-bg, #fff8e1); color: var(--app-warn, #7a5a00);
   border: 2px dashed var(--tz-gold); border-radius: 14px; padding: 10px 18px; margin: 12px 0 0; }
 .tz-code.small { font-size: 15px; padding: 2px 8px; border-width: 1px; letter-spacing: .08em; }
 .tz-result { font-size: 46px; font-weight: 800; margin: 18px 0 0; color: var(--tz-accent); }
@@ -61,8 +71,8 @@
 
 /* Coin */
 .tz-coin { width: 150px; height: 150px; position: relative; transform-style: preserve-3d; perspective: 800px; }
-.tz-coin span { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 26px; color: #5c4300;
-  background: radial-gradient(circle at 35% 30%, #ffe58a, #f2b705 55%, #b98500); border: 6px solid #d99f00; backface-visibility: hidden;
+.tz-coin span { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 26px; color: var(--app-warn, #5c4300);
+  background: radial-gradient(circle at 35% 30%, #ffe58a, #f2b705 55%, #b98500); border: 6px solid var(--app-warn-line, #d99f00); backface-visibility: hidden;
   box-shadow: inset 0 0 0 4px rgba(255,255,255,.35), 0 10px 25px rgba(0,0,0,.18); }
 .tz-coin-b { transform: rotateY(180deg); }
 .tz-coin.spin { animation: tz-flip 1.4s cubic-bezier(.3,.6,.4,1) forwards; }
@@ -83,7 +93,7 @@
 .tz-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .tz-list button { width: 100%; text-align: left; border: 1px solid var(--tz-line); background: var(--tz-bg); border-radius: 12px; padding: 9px 12px;
   display: grid; grid-template-columns: 1fr auto; gap: 0 8px; color: var(--tz-ink); }
-.tz-list button:hover { border-color: #bfe3ec; background: #f0fbfd; }
+.tz-list button:hover { border-color: var(--app-primary-line, #bfe3ec); background: var(--app-primary-soft, #f0fbfd); }
 .tz-list b { font-size: 15px; overflow-wrap: anywhere; }
 .tz-list small { color: var(--tz-muted); font-size: 12px; white-space: nowrap; }
 .tz-list span { grid-column: 1 / -1; color: var(--tz-muted); font-size: 13px; overflow-wrap: anywhere; }
@@ -95,16 +105,16 @@
 
 /* Panel */
 .tz-overlay { position: fixed; inset: 0; z-index: 10000; background: rgba(15,23,42,.45); display: flex; align-items: center; justify-content: center; padding: 16px; }
-.tz-panel { position: relative; width: min(560px, 100%); max-height: 100%; overflow: auto; background: #fff; border-radius: 20px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.tz-panel { position: relative; width: min(560px, 100%); max-height: 100%; overflow: auto; background: var(--app-surface, #fff); border-radius: 20px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
 .tz-panel h3 { margin: 0 0 4px; font-size: 24px; padding-right: 30px; overflow-wrap: anywhere; }
 .tz-panel p { overflow-wrap: anywhere; }
-.tz-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #f1f5f9; font-size: 20px; line-height: 1; }
-.tz-ok { background: #e7f7ee; color: var(--tz-ok); border-radius: 12px; padding: 10px 12px; font-weight: 600; }
-.tz-bad { background: #fdeaea; color: var(--tz-bad); border-radius: 12px; padding: 10px 12px; font-weight: 600; }
+.tz-x { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--app-soft, #f1f5f9); font-size: 20px; line-height: 1; }
+.tz-ok { background: var(--app-ok-bg, #e7f7ee); color: var(--tz-ok); border-radius: 12px; padding: 10px 12px; font-weight: 600; }
+.tz-bad { background: var(--app-bad-bg, #fdeaea); color: var(--tz-bad); border-radius: 12px; padding: 10px 12px; font-weight: 600; }
 .tz-steps { padding-left: 20px; margin: 10px 0 0; display: grid; gap: 10px; }
 .tz-tech { margin-top: 16px; color: var(--tz-muted); font-size: 13px; }
 .tz-tech summary { cursor: pointer; }
-.tz-tech pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; background: #f6f8fb; border-radius: 10px; padding: 10px; max-height: 220px; overflow: auto; }
+.tz-tech pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 11.5px; background: var(--app-soft, #f6f8fb); border-radius: 10px; padding: 10px; max-height: 220px; overflow: auto; }
 .tz-file { margin: 10px 0; }
 .tz-mono { font-family: ui-monospace, Menlo, monospace !important; font-size: 12px !important; }
 

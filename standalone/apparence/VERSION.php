@@ -1,2 +1,2 @@
 <?php
-defined('APP_VERSION') || define('APP_VERSION', '0.1.0');
+defined('APP_VERSION') || define('APP_VERSION', '0.2.0');

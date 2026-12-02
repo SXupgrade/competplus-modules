@@ -147,7 +147,7 @@ function app_css(array $choice): string
         '--bg-green' => $st['green'], '--bg-yellow' => $st['yellow'], '--bg-pink' => $st['pink'], '--light-pink' => $st['lightPink'],
         '--bg-orange' => $st['orange'], '--light-red' => $st['lightRed'], '--dark-red' => $st['darkRed'],
         '--light-grey' => $st['grey'], '--dark-grey' => $st['darkGrey'],
-    ];
+    ] + app_module_tokens($c, $dark);
     $css = ':root{' . implode('', array_map(fn($k, $v) => "$k:$v;", array_keys($vars), $vars)) . ($dark ? 'color-scheme:dark;' : '') . '}';
     // Colours written in Ianseo's style sheets.
     $css .= "#navigation{background-color:$surface;}"
@@ -174,6 +174,47 @@ function app_css(array $choice): string
             . "#TourInfo img{filter:brightness(1.8);}"; // Ianseo's logo is dark blue
     }
     return $css;
+}
+
+/**
+ * Tokens for the Compet+ modules (Greffe, Result'Anseo, Rapport d'arbitrage, Compet+ Store…): each
+ * module's CSS reads them as var(--app-…, its own colour), so it follows the theme when one is
+ * active and keeps its own look otherwise (no theme, or "Ianseo classique").
+ */
+function app_module_tokens(array $c, bool $dark): array
+{
+    $bg = $c['bg'];
+    $surface = $c['surface'];
+    $text = $c['text'];
+    $primary = $c['primary'];
+    return [
+        '--app-dark' => $dark ? '1' : '0',
+        '--app-bg' => $bg,
+        '--app-surface' => $surface,
+        '--app-soft' => app_mix($surface, $text, $dark ? 0.08 : 0.05),
+        '--app-text' => $text,
+        '--app-muted' => app_mix($text, $surface, 0.4),
+        '--app-line' => app_mix($surface, $text, $dark ? 0.18 : 0.12),
+        '--app-primary' => $primary,
+        '--app-primary-2' => app_mix($primary, $surface, 0.35),
+        '--app-primary-soft' => app_mix($primary, $surface, $dark ? 0.78 : 0.88),
+        '--app-on-primary' => $c['onPrimary'],
+        '--app-header' => $c['header'],
+        '--app-ok' => $dark ? '#5fd98a' : '#15803d',
+        '--app-ok-bg' => $dark ? '#1c3a26' : '#e7f7ee',
+        '--app-warn' => $dark ? '#f0c95a' : '#9a6700',
+        '--app-warn-bg' => $dark ? '#3a3216' : '#fff6dc',
+        '--app-bad' => $dark ? '#ff8a80' : '#b91c1c',
+        '--app-bad-bg' => $dark ? '#3e1d1d' : '#fdeaea',
+        '--app-shadow' => $dark ? 'rgba(0,0,0,.55)' : 'rgba(15,23,42,.12)',
+        // A dark plate for logos drawn for a dark background (Compet+ Store), on a light theme only.
+        '--app-plate' => $dark ? 'transparent' : '#161e2e',
+        '--app-plate-pad' => $dark ? '0' : '3px 8px',
+        '--app-primary-line' => app_mix($primary, $surface, $dark ? 0.55 : 0.7),
+        '--app-ok-line' => $dark ? '#2f6b43' : '#9fdcb8',
+        '--app-warn-line' => $dark ? '#6b5a22' : '#f1d58a',
+        '--app-bad-line' => $dark ? '#7a3030' : '#f3c2c2',
+    ];
 }
 
 // ── Settings ─────────────────────────────────────────────────────────────────
