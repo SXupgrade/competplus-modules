@@ -1,5 +1,18 @@
 # Changelog
 
+## Non publié - RGPD, module autonome ; Synchro Compet+ 0.1.1
+
+- Ajout de `standalone/rgpd/` (0.1.0) : marque les archers qui refusent la publication de leurs
+  informations et imprime les listes et résultats d'Ianseo avec eux anonymisés, menus Modules,
+  Participants et Impressions.
+  - Même enregistrement que Compet+ (`CompetPlusPrivacy` / `gdpr.optout.<EnId>`).
+  - Onze PDF natifs d'Ianseo (listes, classements, équipes, médaillés) : « Archer #numéro », sans
+    prénom, licence ni date de naissance ; club, scores et place conservés.
+  - Voir `standalone/rgpd/README.md`.
+- `standalone/competplus-sync/` 0.1.1 : refus de publication écrit sous la clé de Compet+ et lu
+  sous les deux formes pour la publication des résultats (un refus saisi dans Compet+ n'était pas
+  vu).
+
 ## Non publié - Archers étrangers, module autonome
 
 - Ajout de `standalone/archers-etrangers/` (0.1.0) : range les archers sans licence FFTA dans la

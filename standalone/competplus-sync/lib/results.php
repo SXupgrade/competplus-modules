@@ -15,6 +15,29 @@
 
 require_once __DIR__ . '/core.php';
 
+/**
+ * Archers who refuse the publication of their name, as Compet+ stores it: 'gdpr.optout.<EnId>' for
+ * the competition, else the legacy 'optout.<EnId>' (competition, then global). The canonical row
+ * wins, so an archer whose refusal was withdrawn in Compet+ ('0') is published again.
+ */
+function cs_opt_outs(int $t): array
+{
+    $canon = $legT = $leg0 = [];
+    foreach (cs_rows("SELECT MpParameter, MpTournament, MpValue FROM ModulesParameters WHERE MpModule='CompetPlusPrivacy'
+            AND ((MpParameter LIKE 'gdpr.optout.%' AND MpTournament=$t) OR (MpParameter LIKE 'optout.%' AND MpTournament IN ($t, 0)))") as $r) {
+        $p = (string)$r['MpParameter'];
+        $on = in_array(trim((string)$r['MpValue']), ['1', 'true'], true);
+        if (strpos($p, 'gdpr.optout.') === 0) {
+            $canon[(int)substr($p, 12)] = $on;
+        } elseif ((int)$r['MpTournament'] === $t) {
+            $legT[(int)substr($p, 7)] = $on;
+        } else {
+            $leg0[(int)substr($p, 7)] = $on;
+        }
+    }
+    return array_filter($canon + $legT + $leg0);
+}
+
 function cs_results_payload(int $tid): array
 {
     $t = (int)$tid;
@@ -27,10 +50,7 @@ function cs_results_payload(int $tid): array
     foreach (cs_rows("SELECT DiSession, MAX(DiDistance) n FROM DistanceInformation WHERE DiTournament=$t AND DiType='Q' GROUP BY DiSession") as $r) {
         $distances[(int)$r['DiSession']] = max(1, min(8, (int)$r['n']));
     }
-    $optOut = [];
-    foreach (cs_rows("SELECT MpParameter FROM ModulesParameters WHERE MpModule='CompetPlusPrivacy' AND MpParameter LIKE 'optout.%' AND MpTournament IN ($t, 0) AND MpValue IN ('1','true')") as $r) {
-        $optOut[(int)substr($r['MpParameter'], 7)] = true;
-    }
+    $optOut = cs_opt_outs($t);
     $dist = [];
     for ($i = 1; $i <= 8; $i++) {
         $dist[] = "q.QuD{$i}Score AS d$i";

@@ -382,7 +382,9 @@ function cs_write_entry(int $tid, array $row, ?int $enId): int
         }
         if (!empty($row['optOut'])) {
             // Same record as Compet+'s entry-privacy.service.js: never published under the archer's name.
-            cs_param_set('CompetPlusPrivacy', 'optout.' . $enId, $t, '1');
+            // Canonical key 'gdpr.optout.<EnId>' scoped to the competition (the legacy 'optout.' key is
+            // only migrated by Compet+ when global, so it would be lost there).
+            cs_param_set('CompetPlusPrivacy', 'gdpr.optout.' . $enId, $t, '1');
         }
     } catch (Throwable $e) {
         if ($created) {

@@ -1,0 +1,82 @@
+/* RGPD — scoped under .rg. Colours follow the Apparence module when a theme is on
+   (var(--app-…, own colour)). */
+:root {
+  --rg-ink: var(--app-text, #14213d);
+  --rg-muted: var(--app-muted, #5b6b82);
+  --rg-line: var(--app-line, #dfe5ee);
+  --rg-card: var(--app-surface, #fff);
+  --rg-soft: var(--app-soft, #eef2f7);
+  --rg-accent: var(--app-primary, #2563eb);
+  --rg-accent-soft: var(--app-primary-soft, #e8efff);
+  --rg-accent-line: var(--app-primary-line, #c7d7fb);
+  --rg-on-accent: var(--app-on-primary, #fff);
+  --rg-ok: var(--app-ok, #15803d);
+  --rg-ok-bg: var(--app-ok-bg, #e7f7ee);
+  --rg-warn: var(--app-warn, #9a6700);
+  --rg-warn-bg: var(--app-warn-bg, #fff6dc);
+  --rg-bad: var(--app-bad, #b91c1c);
+  --rg-bad-bg: var(--app-bad-bg, #fdeaea);
+}
+.rg { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--rg-ink); max-width: 1300px; margin: 8px auto; padding: 0 12px 24px; text-align: left; display: grid; gap: 10px; }
+.rg *, .rg *::before, .rg *::after { box-sizing: border-box; }
+.rg button, .rg input, .rg select { font: inherit; color: inherit; }
+.rg button { cursor: pointer; }
+.rg :focus-visible { outline: 3px solid var(--rg-accent-line); outline-offset: 1px; }
+.rg h1 { font-size: 22px; margin: 0 0 2px; }
+.rg h2 { font-size: 16px; margin: 0 0 8px; }
+.rg h2 small { font-weight: 500; color: var(--rg-muted); font-size: 13px; margin-left: 6px; }
+.rg p { margin: 0 0 8px; }
+.rg code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--rg-soft); padding: 1px 5px; border-radius: 4px; }
+.rg .num { font-variant-numeric: tabular-nums; }
+.rg .rg-muted { color: var(--rg-muted); }
+.rg .rg-small { font-size: 12.5px; }
+.rg .rg-tight { margin: 0 0 8px; }
+.rg .rg-grow { flex: 1 1 200px; min-width: 0; }
+.rg-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.rg-card { background: var(--rg-card); border: 1px solid var(--rg-line); border-radius: 12px; padding: 14px; min-width: 0; }
+.rg-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.rg-head h2 { margin: 0; }
+.rg-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.rg-tools label { display: flex; gap: 6px; align-items: center; }
+.rg input[type=text], .rg input:not([type]), .rg input[type=search], .rg input[type=date], .rg select { border: 1px solid var(--rg-line); border-radius: 8px; padding: 5px 8px; background: var(--rg-card); min-width: 0; max-width: 100%; }
+.rg-scroll { overflow-x: auto; }
+.rg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rg-table th, .rg-table td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--rg-line); vertical-align: middle; }
+.rg-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--rg-muted); font-weight: 700; background: var(--rg-soft); white-space: nowrap; }
+.rg-table td.c, .rg-table th.c { text-align: center; } .rg-table td.r, .rg-table th.r { text-align: right; white-space: nowrap; }
+.rg-pill { display: inline-block; border-radius: 999px; padding: 0 9px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--rg-soft); color: var(--rg-muted); }
+.rg-pill.ok { background: var(--rg-ok-bg); color: var(--rg-ok); }
+.rg-pill.acc { background: var(--rg-accent-soft); color: var(--rg-accent); }
+.rg .rg-btn { border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; background: var(--rg-accent); color: var(--rg-on-accent); white-space: nowrap; line-height: 1.4; }
+.rg .rg-btn:hover { filter: brightness(1.08); }
+.rg .rg-btn.ghost { background: var(--rg-card); color: var(--rg-accent); border: 1.5px solid var(--rg-accent-line); padding: 4.5px 12px; }
+.rg .rg-btn.danger { background: var(--rg-card); color: var(--rg-bad); border: 1.5px solid var(--rg-bad-bg); padding: 4.5px 12px; }
+.rg .rg-btn.sm { padding: 3px 11px; font-size: 12.5px; }
+.rg .rg-btn[disabled] { opacity: .45; cursor: default; filter: none; }
+.rg-msg { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; border-radius: 10px; padding: 9px 12px; background: var(--rg-ok-bg); color: var(--rg-ok); font-weight: 600; }
+.rg-msg.bad { background: var(--rg-bad-bg); color: var(--rg-bad); }
+.rg-msg.warn { background: var(--rg-warn-bg); color: var(--rg-warn); }
+.rg-x { border: 0; background: transparent; font-size: 18px; line-height: 1; color: inherit; }
+.rg-note { border-radius: 8px; padding: 7px 10px; font-size: 13px; margin: 8px 0 0; }
+.rg-note.warn { background: var(--rg-warn-bg); color: var(--rg-warn); }
+.rg-form { border-color: var(--rg-accent-line); box-shadow: 0 0 0 3px var(--rg-accent-soft); }
+.rg h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--rg-muted); margin: 12px 0 6px; }
+.rg-pill.off { background: var(--rg-warn-bg); color: var(--rg-warn); }
+.rg-table tr.is-off td { background: var(--rg-warn-bg); }
+.rg-switch { position: relative; display: inline-block; width: 38px; height: 22px; vertical-align: middle; }
+.rg-switch input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; z-index: 1; }
+.rg-switch input[disabled] { cursor: default; }
+.rg-switch span { position: absolute; inset: 0; border-radius: 999px; background: var(--rg-line); transition: background .15s; }
+.rg-switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.25); transition: transform .15s; }
+.rg-switch input:checked + span { background: var(--rg-warn); }
+.rg-switch input:checked + span::after { transform: translateX(16px); }
+.rg-switch input:focus-visible + span { outline: 3px solid var(--rg-accent-line); outline-offset: 1px; }
+.rg-switch input[disabled] + span { opacity: .5; }
+.rg-prints { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.rg a.rg-print { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--rg-line); border-radius: 10px; color: var(--rg-ink); text-decoration: none; background: var(--rg-card); font-weight: 600; }
+.rg a.rg-print:hover { border-color: var(--rg-accent-line); background: var(--rg-accent-soft); }
+.rg-pdf { flex: none; font-size: 10.5px; font-weight: 800; letter-spacing: .04em; color: var(--rg-bad); background: var(--rg-bad-bg); border-radius: 5px; padding: 2px 6px; }
+.rg-help summary { cursor: pointer; }
+.rg-help ol { margin: 8px 0; padding-left: 20px; }
+.rg-help li { margin: 3px 0; }
+@media (max-width: 600px) { .rg-top { flex-direction: column; } }
