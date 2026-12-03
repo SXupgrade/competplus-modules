@@ -1,0 +1,74 @@
+/* Archers étrangers — scoped under .ae. Colours follow the Apparence module when a theme is on
+   (var(--app-…, own colour)). */
+:root {
+  --ae-ink: var(--app-text, #14213d);
+  --ae-muted: var(--app-muted, #5b6b82);
+  --ae-line: var(--app-line, #dfe5ee);
+  --ae-card: var(--app-surface, #fff);
+  --ae-soft: var(--app-soft, #eef2f7);
+  --ae-accent: var(--app-primary, #2563eb);
+  --ae-accent-soft: var(--app-primary-soft, #e8efff);
+  --ae-accent-line: var(--app-primary-line, #c7d7fb);
+  --ae-on-accent: var(--app-on-primary, #fff);
+  --ae-ok: var(--app-ok, #15803d);
+  --ae-ok-bg: var(--app-ok-bg, #e7f7ee);
+  --ae-warn: var(--app-warn, #9a6700);
+  --ae-warn-bg: var(--app-warn-bg, #fff6dc);
+  --ae-bad: var(--app-bad, #b91c1c);
+  --ae-bad-bg: var(--app-bad-bg, #fdeaea);
+}
+.ae { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ae-ink); max-width: 1300px; margin: 8px auto; padding: 0 12px 24px; text-align: left; display: grid; gap: 10px; }
+.ae *, .ae *::before, .ae *::after { box-sizing: border-box; }
+.ae button, .ae input, .ae select { font: inherit; color: inherit; }
+.ae button { cursor: pointer; }
+.ae :focus-visible { outline: 3px solid var(--ae-accent-line); outline-offset: 1px; }
+.ae h1 { font-size: 22px; margin: 0 0 2px; }
+.ae h2 { font-size: 16px; margin: 0 0 8px; }
+.ae h2 small { font-weight: 500; color: var(--ae-muted); font-size: 13px; margin-left: 6px; }
+.ae p { margin: 0 0 8px; }
+.ae code { font: 12.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: var(--ae-soft); padding: 1px 5px; border-radius: 4px; }
+.ae .num { font-variant-numeric: tabular-nums; }
+.ae .ae-muted { color: var(--ae-muted); }
+.ae .ae-small { font-size: 12.5px; }
+.ae .ae-tight { margin: 0 0 8px; }
+.ae .ae-grow { flex: 1 1 200px; min-width: 0; }
+.ae-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.ae-card { background: var(--ae-card); border: 1px solid var(--ae-line); border-radius: 12px; padding: 14px; min-width: 0; }
+.ae-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.ae-head h2 { margin: 0; }
+.ae-tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+.ae-tools label { display: flex; gap: 6px; align-items: center; }
+.ae input[type=text], .ae input:not([type]), .ae input[type=search], .ae input[type=date], .ae select { border: 1px solid var(--ae-line); border-radius: 8px; padding: 5px 8px; background: var(--ae-card); min-width: 0; max-width: 100%; }
+.ae-scroll { overflow-x: auto; }
+.ae-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.ae-table th, .ae-table td { text-align: left; padding: 6px 9px; border-bottom: 1px solid var(--ae-line); vertical-align: middle; }
+.ae-table th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--ae-muted); font-weight: 700; background: var(--ae-soft); white-space: nowrap; }
+.ae-table td.c, .ae-table th.c { text-align: center; } .ae-table td.r, .ae-table th.r { text-align: right; white-space: nowrap; }
+.ae-pill { display: inline-block; border-radius: 999px; padding: 0 9px; font-size: 12px; font-weight: 700; white-space: nowrap; background: var(--ae-soft); color: var(--ae-muted); }
+.ae-pill.ok { background: var(--ae-ok-bg); color: var(--ae-ok); }
+.ae-pill.acc { background: var(--ae-accent-soft); color: var(--ae-accent); }
+.ae .ae-btn { border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; background: var(--ae-accent); color: var(--ae-on-accent); white-space: nowrap; line-height: 1.4; }
+.ae .ae-btn:hover { filter: brightness(1.08); }
+.ae .ae-btn.ghost { background: var(--ae-card); color: var(--ae-accent); border: 1.5px solid var(--ae-accent-line); padding: 4.5px 12px; }
+.ae .ae-btn.danger { background: var(--ae-card); color: var(--ae-bad); border: 1.5px solid var(--ae-bad-bg); padding: 4.5px 12px; }
+.ae .ae-btn.sm { padding: 3px 11px; font-size: 12.5px; }
+.ae .ae-btn[disabled] { opacity: .45; cursor: default; filter: none; }
+.ae-msg { display: flex; gap: 10px; align-items: flex-start; justify-content: space-between; border-radius: 10px; padding: 9px 12px; background: var(--ae-ok-bg); color: var(--ae-ok); font-weight: 600; }
+.ae-msg.bad { background: var(--ae-bad-bg); color: var(--ae-bad); }
+.ae-msg.warn { background: var(--ae-warn-bg); color: var(--ae-warn); }
+.ae-x { border: 0; background: transparent; font-size: 18px; line-height: 1; color: inherit; }
+.ae-note { border-radius: 8px; padding: 7px 10px; font-size: 13px; margin: 8px 0 0; }
+.ae-note.warn { background: var(--ae-warn-bg); color: var(--ae-warn); }
+.ae-form { border-color: var(--ae-accent-line); box-shadow: 0 0 0 3px var(--ae-accent-soft); }
+.ae-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px 14px; align-items: end; }
+.ae-grid label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; font-weight: 600; color: var(--ae-muted); }
+.ae-grid label > input, .ae-grid label > select { font-weight: 400; color: var(--ae-ink); font-size: 14px; }
+.ae-grid .ae-wide { grid-column: 1 / -1; border: 1px solid var(--ae-line); border-radius: 10px; padding: 8px 12px 10px; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: center; }
+.ae-grid .ae-wide legend { font-size: 12.5px; font-weight: 600; color: var(--ae-muted); padding: 0 4px; }
+.ae-grid .ae-wide2 { grid-column: span 2; }
+.ae .ae-radio { flex-direction: row; align-items: center; gap: 6px; color: var(--ae-ink); font-weight: 500; font-size: 13.5px; }
+.ae-ok summary, .ae-help summary { cursor: pointer; }
+.ae-ok ul { margin: 6px 0; padding-left: 18px; columns: 2 280px; }
+.ae-help ol { margin: 8px 0; padding-left: 20px; }
+.ae-help li { margin: 3px 0; }
+@media (max-width: 600px) { .ae-grid .ae-wide2 { grid-column: auto; } .ae-top { flex-direction: column; } }

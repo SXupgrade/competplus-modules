@@ -1,5 +1,16 @@
 # Changelog
 
+## Non publié - Archers étrangers, module autonome
+
+- Ajout de `standalone/archers-etrangers/` (0.1.0) : range les archers sans licence FFTA dans la
+  table de consultation de leur pays (LUX, BEL…), avec leur vraie licence ou un numéro unique,
+  menus Modules et Participants ▸ Archers étrangers.
+  - Ianseo remplit leur fiche depuis cette table ; l'export FFTA écrit 999999 pour eux et les
+    garde tous (un 999999 commun n'en gardait qu'un par départ).
+  - Conversion en un clic des archers d'une compétition en 999999 ou sans table.
+  - Archers remis si la mise à jour des tables d'Ianseo les efface.
+  - Voir `standalone/archers-etrangers/README.md`.
+
 ## Non publié - Équipes, module autonome
 
 - Ajout de `standalone/equipes/` (0.1.0) : épreuves par équipe configurées par l'organisateur
