@@ -1,5 +1,14 @@
 # Changelog
 
+## Non publié - Équipes, module autonome
+
+- Ajout de `standalone/equipes/` (0.1.0) : épreuves par équipe configurées par l'organisateur
+  (club, club 2, club 3, mixtes), menus Modules ▸ Équipes, Participants et Impressions.
+  - Assistant de création de l'épreuve dans Ianseo ; désactivation avec décompte des cases équipe.
+  - Équipes telles qu'Ianseo les forme, composition par glisser-déposer, scores non comptés marqués *.
+  - Autres tirs : leurs cases équipe retirées d'un bouton ; PDF liste et classement des équipes.
+  - Voir `standalone/equipes/README.md`.
+
 ## Non publié - Placement des poules, module autonome
 
 - Ajout de `standalone/rr-placement/` (0.1.0) : place le premier niveau d'un round robin selon un
