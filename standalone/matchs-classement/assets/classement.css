@@ -1,0 +1,65 @@
+/* Matchs de classement — scoped under .mc. Colours follow the Apparence module when a theme is on
+   (var(--app-…, own colour)). */
+:root {
+  --mc-ink: var(--app-text, #14213d);
+  --mc-muted: var(--app-muted, #5b6b82);
+  --mc-line: var(--app-line, #dfe5ee);
+  --mc-card: var(--app-surface, #fff);
+  --mc-soft: var(--app-soft, #eef2f7);
+  --mc-accent: var(--app-primary, #2563eb);
+  --mc-accent-soft: var(--app-primary-soft, #e8efff);
+  --mc-accent-line: var(--app-primary-line, #c7d7fb);
+  --mc-on-accent: var(--app-on-primary, #fff);
+  --mc-ok: var(--app-ok, #15803d);
+  --mc-ok-bg: var(--app-ok-bg, #e7f7ee);
+  --mc-warn: var(--app-warn, #9a6700);
+  --mc-warn-bg: var(--app-warn-bg, #fff6dc);
+  --mc-bad: var(--app-bad, #b91c1c);
+  --mc-bad-bg: var(--app-bad-bg, #fdeaea);
+}
+.mc { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--mc-ink); max-width: 1100px; margin: 8px auto; padding: 0 12px 24px; text-align: left; display: grid; gap: 12px; }
+.mc *, .mc *::before, .mc *::after { box-sizing: border-box; }
+.mc button { font: inherit; cursor: pointer; }
+.mc :focus-visible { outline: 3px solid var(--mc-accent-line); outline-offset: 1px; }
+.mc h1 { font-size: 22px; margin: 0; }
+.mc p { margin: 0; }
+.mc-muted { color: var(--mc-muted); }
+.mc-small { font-size: 12.5px; }
+.mc-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.mc-top h1 small { font-size: 14px; font-weight: 400; color: var(--mc-muted); margin-left: 8px; }
+.mc-card { background: var(--mc-card); border: 1px solid var(--mc-line); border-radius: 12px; padding: 14px 16px; min-width: 0; }
+.mc .mc-btn { border: 0; border-radius: 999px; padding: 7px 16px; font-weight: 600; font-size: 13.5px; background: var(--mc-accent); color: var(--mc-on-accent); white-space: nowrap; }
+.mc .mc-btn:hover { filter: brightness(1.08); }
+.mc .mc-btn[disabled] { opacity: .55; cursor: default; filter: none; }
+.mc .mc-btn.ghost { background: var(--mc-card); color: var(--mc-muted); border: 1.5px solid var(--mc-line); padding: 5.5px 12px; font-weight: 500; }
+.mc .mc-btn.ghost:hover { color: var(--mc-bad); border-color: var(--mc-bad-bg); }
+.mc-msg { border-radius: 10px; padding: 9px 14px; font-weight: 600; }
+.mc-msg.ok { background: var(--mc-ok-bg); color: var(--mc-ok); }
+.mc-msg.bad { background: var(--mc-bad-bg); color: var(--mc-bad); }
+.mc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+.mc-ev { display: grid; gap: 10px; align-content: start; }
+.mc-ev.done { border-color: var(--mc-ok-bg); }
+.mc-evh { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+.mc-evh b { font-size: 16px; }
+.mc-evh .mc-tag { font-size: 11.5px; font-weight: 700; background: var(--mc-soft); color: var(--mc-muted); border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+.mc-name { color: var(--mc-muted); font-size: 13px; margin-top: -8px; }
+/* the places 1…N as a bar: one segment per event, its colour says whether it exists */
+.mc-bar { display: flex; height: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--mc-line); }
+.mc-seg { display: grid; place-items: center; font-size: 11.5px; font-weight: 700; min-width: 0; overflow: hidden; white-space: nowrap; border-right: 2px solid var(--mc-card); }
+.mc-seg:last-child { border-right: 0; }
+.mc-seg.main { background: var(--mc-accent); color: var(--mc-on-accent); }
+.mc-seg.have { background: var(--mc-accent-soft); color: var(--mc-accent); }
+.mc-seg.todo { background: repeating-linear-gradient(-45deg, var(--mc-warn-bg), var(--mc-warn-bg) 5px, var(--mc-card) 5px, var(--mc-card) 10px); color: var(--mc-warn); }
+.mc-tree { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.mc-node { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; padding: 4px 8px; border-radius: 8px; padding-left: calc(8px + 18px * var(--d, 0)); }
+.mc-node.todo { background: var(--mc-warn-bg); }
+.mc-pl { font-weight: 700; font-variant-numeric: tabular-nums; min-width: 62px; }
+.mc-from { font-size: 12.5px; color: var(--mc-muted); }
+.mc-code { font: 12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: var(--mc-muted); }
+.mc-node.todo .mc-code::before { content: "+ "; color: var(--mc-warn); font-weight: 700; }
+.mc-node.have .mc-code::before { content: "✓ "; color: var(--mc-ok); font-weight: 700; }
+.mc-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.mc-ok { color: var(--mc-ok); font-weight: 700; }
+.mc-extra { font-size: 12.5px; color: var(--mc-warn); }
+.mc-empty { text-align: center; padding: 28px; }
+@media (max-width: 520px) { .mc-grid { grid-template-columns: 1fr; } .mc-node { grid-template-columns: auto 1fr; } .mc-code { grid-column: 2; } }

@@ -1,5 +1,11 @@
 # Changelog
 
+## Non publié - Matchs de classement, module autonome
+
+- Ajout de `standalone/matchs-classement/` (0.1.0) : un clic crée dans Ianseo toutes les épreuves
+  de classement d'un tableau (5–8, 9–16, 13–16…), en partant de l'épreuve mère. Voir
+  `standalone/matchs-classement/README.md`.
+
 ## Non publié - Planif finales 0.1.3
 
 - `standalone/planif-finales/` 0.1.3 : les épreuves de classement des perdants sont listées à tous
