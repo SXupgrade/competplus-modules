@@ -1,0 +1,95 @@
+/* Score finales — scoped under .sf. Colours follow the Apparence module when a theme is on
+   (var(--app-…, own colour)). */
+:root {
+  --sf-ink: var(--app-text, #14213d);
+  --sf-muted: var(--app-muted, #5b6b82);
+  --sf-line: var(--app-line, #dfe5ee);
+  --sf-card: var(--app-surface, #fff);
+  --sf-soft: var(--app-soft, #eef2f7);
+  --sf-accent: var(--app-primary, #2563eb);
+  --sf-accent-soft: var(--app-primary-soft, #e8efff);
+  --sf-accent-line: var(--app-primary-line, #c7d7fb);
+  --sf-on-accent: var(--app-on-primary, #fff);
+  --sf-ok: var(--app-ok, #15803d);
+  --sf-ok-bg: var(--app-ok-bg, #e7f7ee);
+  --sf-warn: var(--app-warn, #9a6700);
+  --sf-warn-bg: var(--app-warn-bg, #fff6dc);
+  --sf-bad: var(--app-bad, #b91c1c);
+  --sf-bad-bg: var(--app-bad-bg, #fdeaea);
+}
+.sf { font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--sf-ink); margin: 8px auto; padding: 0 12px 24px; text-align: left; display: grid; gap: 10px; }
+.sf *, .sf *::before, .sf *::after { box-sizing: border-box; }
+.sf button, .sf input { font: inherit; color: inherit; }
+.sf button { cursor: pointer; }
+.sf :focus-visible { outline: 3px solid var(--sf-accent-line); outline-offset: 1px; }
+.sf h1 { font-size: 22px; margin: 0 0 2px; }
+.sf p { margin: 0 0 8px; }
+.sf .num { font-variant-numeric: tabular-nums; }
+.sf .sf-muted { color: var(--sf-muted); }
+.sf .sf-small { font-size: 12.5px; }
+.sf-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sf-card { background: var(--sf-card); border: 1px solid var(--sf-line); border-radius: 12px; padding: 14px; }
+.sf .sf-btn { border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; background: var(--sf-accent); color: var(--sf-on-accent); white-space: nowrap; }
+.sf .sf-btn.ghost { background: var(--sf-card); color: var(--sf-accent); border: 1.5px solid var(--sf-accent-line); padding: 4.5px 12px; font-size: 16px; line-height: 1.2; }
+.sf-alert { background: var(--sf-bad-bg); color: var(--sf-bad); border-radius: 10px; padding: 8px 12px; font-weight: 600; }
+
+/* time slots */
+.sf-slots { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; }
+.sf .sf-slot { position: relative; flex: 0 0 auto; display: flex; gap: 8px; align-items: baseline; border: 1.5px solid var(--sf-line); background: var(--sf-card); border-radius: 10px; padding: 6px 12px 9px; overflow: hidden; }
+.sf .sf-slot b { font-size: 15px; }
+.sf .sf-slot small { color: var(--sf-muted); font-weight: 600; }
+.sf .sf-slot i { position: absolute; left: 0; bottom: 0; height: 4px; width: var(--pc); background: var(--sf-ok); }
+.sf .sf-slot.on { border-color: var(--sf-accent); background: var(--sf-accent-soft); }
+.sf .sf-slot.full { border-color: var(--sf-ok); }
+.sf .sf-slot.full small { color: var(--sf-ok); }
+
+/* the field: one match per block, in target order, two columns on wide screens */
+.sf-field { columns: 2 560px; column-gap: 14px; }
+.sf-gap { break-inside: avoid; color: var(--sf-muted); font-size: 11px; font-weight: 700; padding: 0 0 6px 6px; border-left: 2px dashed var(--sf-line); margin: 0 0 8px 14px; }
+.sf-gap::before { content: "libre "; font-weight: 500; }
+.sf-m { break-inside: avoid; margin: 0 0 10px; background: var(--sf-card); border: 1px solid var(--sf-line); border-left: 5px solid hsl(var(--h) 55% 48%); border-radius: 10px; padding: 4px 8px 6px 0; }
+.sf-m header { display: flex; align-items: center; gap: 6px; padding: 0 0 2px 8px; font-size: 12px; }
+.sf-ev { font-weight: 800; color: hsl(var(--h) 60% 28%); background: hsl(var(--h) 80% 93%); border-radius: 5px; padding: 0 6px; }
+.sf-ph { font-weight: 700; color: var(--sf-muted); }
+.sf-note { color: var(--sf-warn); font-weight: 600; }
+.sf-st { margin-left: auto; font-weight: 700; color: var(--sf-muted); border-radius: 999px; padding: 0 8px; }
+.st-live .sf-st { background: var(--sf-accent-soft); color: var(--sf-accent); }
+.st-so .sf-st { background: var(--sf-warn-bg); color: var(--sf-warn); }
+.st-done .sf-st { background: var(--sf-ok-bg); color: var(--sf-ok); }
+.sf-m.dirty .sf-st, .sf-m.saving .sf-st { background: var(--sf-soft); color: var(--sf-muted); }
+.st-done { border-color: var(--sf-ok-bg); }
+
+.sf-line { display: flex; align-items: center; gap: 6px; padding: 2px 0; }
+.sf-tg { flex: 0 0 38px; text-align: center; font-weight: 800; font-size: 13px; color: var(--sf-muted); }
+.sf-who { flex: 1 1 120px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sf-who small { color: var(--sf-muted); font-weight: 600; }
+.sf-line.win .sf-who b { color: var(--sf-ok); }
+.sf-line.lose .sf-who { opacity: .55; }
+.sf-line.irm .sf-who b { text-decoration: line-through; }
+.sf .sf-irm { border: 0; background: none; color: var(--sf-muted); font-size: 11px; padding: 0 4px; opacity: .55; }
+.sf .sf-irm:hover, .sf .sf-irm.on { opacity: 1; color: var(--sf-bad); font-weight: 700; }
+.sf-ends, .sf-so { display: flex; gap: 3px; flex: 0 0 auto; }
+.sf-so { padding-left: 6px; border-left: 2px solid var(--sf-warn-bg); }
+.sf .sf-in { width: 38px; height: 34px; text-align: center; font-size: 16px; font-weight: 700; border: 1.5px solid var(--sf-line); border-radius: 7px; background: var(--sf-card); padding: 0; }
+.sf .sf-in::placeholder { color: var(--sf-line); font-weight: 600; font-size: 12px; }
+.sf .sf-in:focus { border-color: var(--sf-accent); outline: 0; box-shadow: 0 0 0 3px var(--sf-accent-line); }
+.sf .sf-in.w { background: var(--sf-ok-bg); border-color: #9bd8b1; color: var(--sf-ok); }
+.sf .sf-in.d { background: var(--sf-warn-bg); border-color: #f0d58a; }
+.sf .sf-in.l { color: var(--sf-muted); }
+.sf .sf-in.so { width: 34px; border-color: #f0d58a; }
+.sf .sf-in:disabled { background: var(--sf-soft); color: var(--sf-muted); }
+.sf .sf-cl { width: 30px; border: 1.5px solid var(--sf-line); border-radius: 7px; background: var(--sf-card); color: var(--sf-muted); padding: 0; }
+.sf .sf-cl.on { background: var(--sf-warn); border-color: var(--sf-warn); color: #fff; }
+.sf-tot { flex: 0 0 40px; text-align: center; font-size: 22px; font-weight: 800; }
+.sf-line.win .sf-tot { color: var(--sf-ok); }
+.sf-mark { flex: 0 0 14px; color: var(--sf-ok); font-weight: 900; }
+
+@media (max-width: 640px) {
+  .sf { padding: 0 8px 24px; }
+  .sf-line { flex-wrap: wrap; row-gap: 2px; }
+  .sf-tg { flex-basis: 30px; }
+  .sf-who { flex-basis: calc(100% - 100px); }
+  .sf-ends { margin-left: 36px; }
+  .sf .sf-in { width: 36px; }
+  .sf-tot { flex-basis: 34px; font-size: 20px; }
+}

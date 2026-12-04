@@ -1,5 +1,13 @@
 # Changelog
 
+## Non publié - Score finales, module autonome
+
+- Ajout de `standalone/score-finales/` (0.1.0) : saisie des phases finales en vue terrain (un
+  créneau à la fois, matchs à leurs cibles), menus Modules et Phases finales.
+  - Volée par volée, points de set, barrage et abandon ; vainqueur et passage au tour suivant
+    décidés par le moteur d'Ianseo, comme sa saisie en tableau.
+  - Voir `standalone/score-finales/README.md`.
+
 ## Non publié - Planif finales, module autonome
 
 - Ajout de `standalone/planif-finales/` (0.1.0) : planification des phases finales en vue terrain
