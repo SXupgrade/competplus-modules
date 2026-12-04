@@ -25,6 +25,10 @@ prennent les perdants d'une épreuve parente). Le module ne crée ni ne modifie 
   - Date de l'en-tête : déplace tous les créneaux de ce jour.
   - Liste du jour d'un créneau : change ce créneau seul de jour (dès qu'il y a deux jours).
   - Un jour en dehors des dates de la compétition est accepté et signalé en orange.
+- **Décaler les horaires** : après un changement d'heure ou de durée d'un créneau, le bouton
+  **↓ Décaler la suite (n)** recale les créneaux qui le suivaient ce jour-là : chacun commence à
+  la fin du précédent, selon sa durée. **↓ Enchaîner le jour** (en-tête du jour) recale toute la
+  journée depuis son premier créneau. Sans clic, rien ne bouge.
 - **+ Créneau** : ajoute une ligne (heure, durée en minutes) au dernier jour, ou au jour choisi
   avec le **+ Créneau** de son en-tête. On peut aussi déposer un bloc directement sur la zone en
   pointillés : le créneau est créé.

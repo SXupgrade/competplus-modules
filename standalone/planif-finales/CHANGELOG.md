@@ -1,5 +1,11 @@
 # Changelog — Planif finales
 
+## 0.1.2 — 2026-12-04
+
+- Propagation des horaires : après avoir changé l'heure ou la durée d'un créneau, **↓ Décaler la
+  suite** enchaîne les créneaux qui le suivaient ce jour-là, chacun à la fin du précédent selon
+  sa durée. **↓ Enchaîner le jour** fait de même pour toute la journée depuis son premier créneau.
+
 ## 0.1.1 — 2026-12-04
 
 - Journées : la frise est rangée par jour, même sur une compétition d'un seul jour.

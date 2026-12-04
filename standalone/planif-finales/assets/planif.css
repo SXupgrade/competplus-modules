@@ -126,3 +126,4 @@ body.pf-dragging .pf-pop { display: none; }
   .pf-pal { position: static; max-height: 220px; }
 }
 .pf-when select[data-act="date"] { width: 66px; padding: 2px 1px; font-size: 12px; }
+.pf .pf-chain { flex-basis: 100%; margin-top: 2px; }

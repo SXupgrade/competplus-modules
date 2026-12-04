@@ -1,10 +1,12 @@
 # Changelog
 
-## Non publié - Planif finales 0.1.1
+## Non publié - Planif finales 0.1.1 et 0.1.2
 
 - `standalone/planif-finales/` 0.1.1 : journées dans la frise (en-tête par jour, + Jour, date
   d'une journée ou d'un créneau modifiable, glisser un bloc d'un jour à l'autre) ; jours hors des
   dates de la compétition acceptés et signalés.
+- `standalone/planif-finales/` 0.1.2 : propagation des horaires (« Décaler la suite » après un
+  changement d'heure ou de durée, « Enchaîner le jour »), selon la durée de chaque créneau.
 
 ## Non publié - Licence Apache 2.0
 

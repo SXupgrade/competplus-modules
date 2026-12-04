@@ -14,6 +14,8 @@
   var W = 32;          // pixels per target
   var saveTimer = null, inflight = false, again = false;
   var drag = null;
+  var chain = null;    // {id, next: [slot ids]}: a slot whose time or duration just changed, and the
+                       // slots that came after it that day before the change (offered to re-time)
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function b64(obj) { var s = unescape(encodeURIComponent(JSON.stringify(obj))); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
@@ -33,6 +35,24 @@
     (S.days || []).forEach(function (d) { u[d] = 1; });
     P.slots.forEach(function (x) { if (x.date) u[x.date] = 1; });
     return Object.keys(u).sort();
+  }
+  // slots of the same day after slot s, in order
+  function after(s) {
+    var i = P.slots.indexOf(s);
+    return P.slots.slice(i + 1).filter(function (x) { return x.date === s.date; });
+  }
+  // each following slot of the day starts when the one before ends (its configured duration)
+  function chainFrom(s, next) {
+    var t = mins(s.time) + (+s.len || 0), moved = 0;
+    (next || after(s)).forEach(function (x) {
+      if (t >= 1440) return;
+      if (x.time !== hhmm(t)) { x.time = hhmm(t); moved++; }
+      t += (+x.len || 0);
+    });
+    return moved;
+  }
+  function chainNext() {
+    return chain ? chain.next.map(slotById).filter(function (x) { return x && x.id !== chain.id; }) : [];
   }
   function newId() { return 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
   function canWrite() { return S && S.canWrite; }
@@ -235,7 +255,8 @@
         h += '<div class="pf-row day" data-day="' + esc(s.date) + '"><div class="pf-when"><b>' + esc(dayLabel(s.date)) + '</b></div><div class="pf-dayctl">' +
           '<input type="date" data-act="day" data-day="' + esc(s.date) + '" value="' + esc(s.date) + '"' + dis + ' title="Changer le jour de tous ces créneaux" aria-label="Jour">' +
           (out ? '<span class="pf-pill warn">hors dates de la compétition</span>' : '') +
-          (canWrite() ? '<button type="button" class="pf-btn ghost sm" data-act="addslot" data-day="' + esc(s.date) + '">+ Créneau</button>' : '') +
+          (canWrite() ? '<button type="button" class="pf-btn ghost sm" data-act="addslot" data-day="' + esc(s.date) + '">+ Créneau</button>' +
+            '<button type="button" class="pf-btn ghost sm" data-act="chainday" data-day="' + esc(s.date) + '" title="Tous les créneaux du jour s’enchaînent à partir du premier, selon leur durée">↓ Enchaîner le jour</button>' : '') +
           '</div></div>';
       }
       h += '<div class="pf-row" data-slot="' + esc(s.id) + '"><div class="pf-when">' +
@@ -243,6 +264,7 @@
         '<input type="text" inputmode="numeric" maxlength="5" class="pf-time" data-act="time" data-slot="' + esc(s.id) + '" value="' + esc(s.time) + '"' + dis + ' aria-label="Heure">' +
         '<label class="pf-len"><input type="number" min="0" max="600" step="5" data-act="len" data-slot="' + esc(s.id) + '" value="' + s.len + '"' + dis + ' aria-label="Durée en minutes">′</label>' +
         (canWrite() ? '<button type="button" class="pf-x" data-act="delslot" data-slot="' + esc(s.id) + '" title="Supprimer le créneau" aria-label="Supprimer le créneau">×</button>' : '') +
+        (canWrite() && chain && chain.id === s.id && chainNext().length ? '<button type="button" class="pf-btn sm pf-chain" data-act="chain" data-slot="' + esc(s.id) + '" title="Les créneaux suivants du jour s’enchaînent : chacun commence à la fin du précédent (sa durée)">↓ Décaler la suite (' + chainNext().length + ')</button>' : '') +
         '</div><div class="pf-track" data-track="' + esc(s.id) + '" style="width:' + trackW + 'px">';
       P.blocks.forEach(function (b) { if (b.slot === s.id) h += blockHtml(b, A); });
       var sb = sel && blockByKey(sel);
@@ -429,6 +451,16 @@
       return;
     }
     var act = b.getAttribute('data-act'), blk = sel && blockByKey(sel);
+    if (act !== 'chain') chain = null;
+    if (act === 'chain' || act === 'chainday') {
+      var first = act === 'chain' ? slotById(b.getAttribute('data-slot'))
+        : P.slots.filter(function (x) { return x.date === b.getAttribute('data-day'); })[0];
+      var next = act === 'chain' ? chainNext() : null;
+      chain = null;
+      if (first) chainFrom(first, next);
+      sortSlots(); redraw(); save();
+      return;
+    }
     if (act === 'closemsg') { msg = null; draw(); }
     else if (act === 'addslot') { addSlot(b.getAttribute('data-day') || ''); redraw(); save(); }
     else if (act === 'addday') {
@@ -470,12 +502,14 @@
     }
     var s = slotById(t.getAttribute('data-slot') || '');
     if (!s) return;
+    var before = after(s).map(function (x) { return x.id; });
     if (act === 'time') {
       var m = String(t.value).trim().match(/^(\d{1,2})\s*[:hH.]?\s*(\d{2})?$/);
       if (!m || +m[1] > 23 || +(m[2] || 0) > 59) { t.value = s.time; return; }
       s.time = ('0' + m[1]).slice(-2) + ':' + (m[2] || '00');
     }
     else if (act === 'len') s.len = Math.max(0, Math.min(600, parseInt(t.value, 10) || 0));
+    if (act === 'time' || act === 'len') chain = { id: s.id, next: chain && chain.id === s.id ? chain.next : before };
     else if (act === 'date') s.date = t.value;
     else return;
     sortSlots(); redraw(); save();
