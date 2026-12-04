@@ -1,5 +1,14 @@
 # Changelog
 
+## Non publié - Planif finales, module autonome
+
+- Ajout de `standalone/planif-finales/` (0.1.0) : planification des phases finales en vue terrain
+  (créneaux × cibles), menus Modules et Phases finales.
+  - Phases des épreuves et sous-épreuves posées en blocs par glisser-déposer ; un ou deux archers
+    par cible, cible vide entre les duels ; byes sans cible.
+  - Heures et cibles écrites dans Ianseo comme ses pages de programmation.
+  - Voir `standalone/planif-finales/README.md`.
+
 ## Non publié - RGPD, module autonome ; Synchro Compet+ 0.1.1
 
 - Ajout de `standalone/rgpd/` (0.1.0) : marque les archers qui refusent la publication de leurs
