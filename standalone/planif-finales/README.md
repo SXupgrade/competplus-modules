@@ -34,7 +34,7 @@ prennent les perdants d'une épreuve parente). Le module ne crée ni ne modifie 
   pointillés : le créneau est créé.
 - **Palette** (à gauche) : chaque épreuve et ses phases (1/8, 1/4, 1/2, Bronze, Finale), avec le
   nombre de duels réellement tirés (sans les byes). Les sous-épreuves sont rangées sous leur
-  parente (« ↳ perdants »).
+  parente, à tous les niveaux (« ↳ pl. 9–16 », puis « ↳ pl. 13–16 » en dessous).
 - **Glisser** une phase sur un créneau, à la cible voulue. **Cliquer** une phase la place sur les
   premières cibles libres du créneau du bloc sélectionné (ou du dernier créneau).
 - **Cliquer un bloc** : 

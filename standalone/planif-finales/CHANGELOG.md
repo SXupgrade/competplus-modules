@@ -1,5 +1,12 @@
 # Changelog — Planif finales
 
+## 0.1.3 — 2026-12-04
+
+- Matchs de classement : toutes les épreuves de perdants sont listées, à tous les niveaux (perdants
+  des 1/8 pour les places 9-16, puis leurs propres perdants pour les places 13-16, etc.), et plus
+  seulement le premier. Chacune est indentée sous son épreuve parente et affiche les places qu'elle
+  attribue (« ↳ pl. 9–16 »).
+
 ## 0.1.2 — 2026-12-04
 
 - Propagation des horaires : après avoir changé l'heure ou la durée d'un créneau, **↓ Décaler la

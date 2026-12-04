@@ -1,5 +1,10 @@
 # Changelog
 
+## Non publié - Planif finales 0.1.3
+
+- `standalone/planif-finales/` 0.1.3 : les épreuves de classement des perdants sont listées à tous
+  les niveaux (perdants des perdants…), avec les places attribuées.
+
 ## Non publié - Smart planning et Smart FOP, modules autonomes
 
 - Ajout de `standalone/smart-planning/` (0.1.0) : le programme de la compétition tel qu'il sera

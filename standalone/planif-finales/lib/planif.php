@@ -184,7 +184,7 @@ function pf_events(int $tid): array
     }
     $out = [];
     foreach (pf_rows("SELECT EvCode, EvTeamEvent, EvEventName, EvFinalFirstPhase, EvNumQualified, EvCodeParent,
-            EvCodeParentWinnerBranch, EvFinalAthTarget, EvElimType, EvProgr
+            EvCodeParentWinnerBranch, EvWinnerFinalRank, EvFinalAthTarget, EvElimType, EvProgr
         FROM Events WHERE EvTournament=$tid AND EvFinalFirstPhase>0 AND EvElimType<>5
         ORDER BY EvTeamEvent, EvProgr, EvCode") as $e) {
         $code = (string)$e['EvCode'];
@@ -210,6 +210,8 @@ function pf_events(int $tid): array
             'name' => (string)$e['EvEventName'],
             'parent' => (string)$e['EvCodeParent'] !== '' ? $team . '|' . $e['EvCodeParent'] : '',
             'winnerBranch' => (int)$e['EvCodeParentWinnerBranch'] === 1,
+            'rank' => max(1, (int)$e['EvWinnerFinalRank']),
+            'size' => $n,
             'start' => $start,
             'phases' => $phases,
         ];

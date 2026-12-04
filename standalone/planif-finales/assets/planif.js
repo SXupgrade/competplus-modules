@@ -182,9 +182,13 @@
     P.blocks.forEach(function (b) { placed[bkey(b)] = slotById(b.slot); });
     var roots = S.events.filter(function (e) { return !e.parent || !EV[e.parent]; });
     var h = '';
-    function evHtml(e, child) {
-      var out = '<div class="pf-ev' + (child ? ' child' : '') + '" style="--h:' + hueOf(e.key) + '">' +
-        '<div class="pf-evh" title="' + esc(e.name) + '">' + (child ? '<span class="pf-sub">' + (e.winnerBranch ? '↳' : '↳ perdants') + '</span>' : '') +
+    function places(e) {
+      return e.size > 1 ? 'pl. ' + e.rank + '–' + (e.rank + e.size - 1) : (e.winnerBranch ? '' : 'perdants');
+    }
+    function evHtml(e, depth) {
+      var child = depth > 0;
+      var out = '<div class="pf-ev' + (child ? ' child' : '') + '" style="--h:' + hueOf(e.key) + ';--d:' + Math.min(depth, 4) + '">' +
+        '<div class="pf-evh" title="' + esc(e.name) + '">' + (child ? '<span class="pf-sub">↳ ' + esc(places(e)) + '</span>' : '') +
         '<b>' + esc(e.code) + '</b>' + (e.team ? '<span class="pf-tag">Éq.</span>' : '') + '</div><div class="pf-chips">';
       e.phases.forEach(function (ph) {
         var k = e.key + '#' + ph.phase, s = placed[k];
@@ -194,10 +198,17 @@
       });
       return out + '</div></div>';
     }
-    roots.forEach(function (e) {
-      h += evHtml(e, false);
-      S.events.forEach(function (c) { if (c.parent === e.key) h += evHtml(c, true); });
-    });
+    // the whole tree: losers of the 1/8 (9-16), then their own losers (13-16), and so on
+    var done = {};
+    function tree(e, depth) {
+      if (done[e.key]) return;
+      done[e.key] = true;
+      h += evHtml(e, depth);
+      S.events.filter(function (c) { return c.parent === e.key; })
+        .sort(function (a, b) { return (a.rank || 0) - (b.rank || 0); })
+        .forEach(function (c) { tree(c, depth + 1); });
+    }
+    roots.forEach(function (e) { tree(e, 0); });
     box.innerHTML = h || '<p class="pf-muted pf-small">Aucune épreuve avec phases finales dans Ianseo.</p>';
   }
 
