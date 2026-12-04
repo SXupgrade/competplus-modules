@@ -9,6 +9,7 @@ VERSION="$(grep -oP "define\('GRF_VERSION', '\K[^']+" "$SRC/VERSION.php")"
 STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/greffe"
 rsync -a --exclude 'tools/' --exclude 'tests/' --exclude 'README.md' "$SRC/" "$STAGE/greffe/"
+cp "$SRC/../../LICENSE" "$SRC/../../NOTICE" "$STAGE/greffe/"  # Apache-2.0: the license travels with the module
 ZIP="$OUT/greffe-$VERSION.zip"; rm -f "$ZIP"
 (cd "$STAGE" && zip -qr "$ZIP" greffe)
 echo "Wrote $ZIP"

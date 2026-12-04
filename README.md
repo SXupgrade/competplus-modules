@@ -74,3 +74,9 @@ https://github.com/FFTA/ffta-modules/releases/latest/download/ffta-modules.zip
 - Common data services are available through `app.data` for tournament context, entries, qualification scores and targets.
 
 See `docs/acl-and-simple-modules.md` and `examples/simple-scores-module`.
+
+## Licence
+
+Apache 2.0 — voir [`LICENSE`](LICENSE) et [`NOTICE`](NOTICE). Copyright 2026 SX Upgrade.
+Ianseo, dans lequel ces modules s'installent, reste sous sa propre licence. Les zips des modules
+(`tools/package.sh`) embarquent `LICENSE` et `NOTICE`.

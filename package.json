@@ -2,6 +2,7 @@
   "name": "ffta-modules",
   "version": "0.2.22",
   "private": true,
+  "license": "Apache-2.0",
   "type": "module",
   "scripts": {
     "test": "node --test modules/league/tests/league.points.test.js modules/league/tests/league.standings.test.js modules/league/tests/league.tiebreaks.test.js modules/league/tests/league.validation.test.js modules/toss/tests/toss.provablyFair.test.js modules/earchery/tests/earchery.game.test.js modules/achievements/tests/achievements.engine.test.js modules/assistant/tests/assistant.engine.test.js modules/gdpr/tests/gdpr.i18n.test.js modules/rule-builder/tests/ruleBuilder.i18n.test.js && php modules/gdpr/tests/anonymizer.selftest.php && php modules/rule-builder/tests/ruleBuilderExportService.selftest.php",

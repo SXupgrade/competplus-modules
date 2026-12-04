@@ -1,0 +1,10 @@
+Modules communautaires Ianseo (competplus-modules)
+Copyright 2026 SX Upgrade
+
+Ce produit est distribué sous la licence Apache, version 2.0 (fichier LICENSE).
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Ces modules s'installent dans Ianseo et appellent son code ; Ianseo lui-même n'en fait pas partie
+et reste soumis à sa propre licence.
+These modules run inside Ianseo and call its code; Ianseo itself is not part of this product and
+remains under its own license.

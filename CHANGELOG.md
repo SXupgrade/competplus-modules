@@ -1,5 +1,11 @@
 # Changelog
 
+## Non publié - Licence Apache 2.0
+
+- Le dépôt passe sous licence Apache 2.0 (`LICENSE`, `NOTICE`, champ `license` de
+  `package.json`), à la place de la licence « à définir ».
+- Les zips des modules autonomes embarquent `LICENSE` et `NOTICE`.
+
 ## Non publié - Score finales, module autonome
 
 - Ajout de `standalone/score-finales/` (0.1.0) : saisie des phases finales en vue terrain (un

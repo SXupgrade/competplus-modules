@@ -9,6 +9,7 @@ VERSION="$(grep -oP "define\('CS_VERSION', '\K[^']+" "$SRC/VERSION.php")"
 STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/competplus-sync"
 rsync -a --exclude 'tools/' --exclude 'tests/' --exclude 'README.md' "$SRC/" "$STAGE/competplus-sync/"
+cp "$SRC/../../LICENSE" "$SRC/../../NOTICE" "$STAGE/competplus-sync/"  # Apache-2.0: the license travels with the module
 ZIP="$OUT/competplus-sync-$VERSION.zip"; rm -f "$ZIP"
 (cd "$STAGE" && zip -qr "$ZIP" competplus-sync)
 echo "Wrote $ZIP"

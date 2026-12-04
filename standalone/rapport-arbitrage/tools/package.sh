@@ -9,6 +9,7 @@ VERSION="$(grep -oP "define\('RAR_VERSION', '\K[^']+" "$SRC/VERSION.php")"
 STAGE="$(mktemp -d)"; trap 'rm -rf "$STAGE"' EXIT
 mkdir -p "$STAGE/rapport-arbitrage"
 rsync -a --exclude 'tools/' --exclude 'tests/' --exclude 'README.md' "$SRC/" "$STAGE/rapport-arbitrage/"
+cp "$SRC/../../LICENSE" "$SRC/../../NOTICE" "$STAGE/rapport-arbitrage/"  # Apache-2.0: the license travels with the module
 ZIP="$OUT/rapport-arbitrage-$VERSION.zip"; rm -f "$ZIP"
 (cd "$STAGE" && zip -qr "$ZIP" rapport-arbitrage)
 echo "Wrote $ZIP"
