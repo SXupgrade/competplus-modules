@@ -1,5 +1,14 @@
 # Changelog
 
+## Non publié - Smart planning et Smart FOP, modules autonomes
+
+- Ajout de `standalone/smart-planning/` (0.1.0) : le programme de la compétition tel qu'il sera
+  imprimé, modifiable sur place (titre / sous-titre / texte étiquetés, horaire, durée, retard),
+  et son PDF moderne. Voir `standalone/smart-planning/README.md`.
+- Ajout de `standalone/smart-fop/` (0.1.0) : l'aménagement du terrain tel qu'il sera imprimé,
+  zones modifiables sur le plan (poignées, distance, catégories, blason), entraînements placés
+  sur le terrain, et son PDF moderne. Voir `standalone/smart-fop/README.md`.
+
 ## Non publié - Score finales 0.1.1
 
 - `standalone/score-finales/` 0.1.1 : saisie du résultat final seul (points de set ou total),
