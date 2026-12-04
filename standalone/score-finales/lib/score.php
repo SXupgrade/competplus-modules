@@ -153,6 +153,43 @@ function sf_stage(int $mode, int $ends, array $a, array $b, int $irmA = 0, int $
     return 'live';
 }
 
+/**
+ * A final result typed alone (set points in the set system, total in cumulative): '' or a whole
+ * number from 0 to $max.
+ */
+function sf_res($raw, int $max)
+{
+    $v = trim((string)$raw);
+    if ($v === '') {
+        return '';
+    }
+    if (!ctype_digit($v) || (int)$v > $max) {
+        throw new InvalidArgumentException("Résultat impossible : $v (maximum $max).");
+    }
+    return (int)$v;
+}
+
+/**
+ * Where a match typed as a result only stands. In the set system a one-point gap with shoot-off
+ * arrows is a shoot-off already counted (5-5 then 6-5): Ianseo has to decide it again.
+ */
+function sf_stage_res(int $mode, $a, $b, int $irmA = 0, int $irmB = 0, bool $tb = false): string
+{
+    if ($irmA || $irmB) {
+        return 'done';
+    }
+    if ($a === '' && $b === '') {
+        return 'todo';
+    }
+    if ($a === '' || $b === '') {
+        return 'live';
+    }
+    if ($a === $b || ($mode === 1 && $tb && abs($a - $b) === 1)) {
+        return 'so';
+    }
+    return 'done';
+}
+
 /** Shoot-off arrows as typed ("X", "10", "m"…) → the printable values of the target, upper case. */
 function sf_so(array $raw, array $prints, int $max): array
 {
@@ -368,6 +405,7 @@ function sf_save(int $tid, array $in): void
     foreach ($p['target'] as $a) {
         $letter[$a['p']] = $a['l'];
     }
+    $res = ($in['mode'] ?? 'ends') === 'res';
     $sides = [];
     foreach (['a' => $m, 'b' => $m + 1] as $k => $mm) {
         $s = (array)($in[$k] ?? []);
@@ -377,6 +415,7 @@ function sf_save(int $tid, array $in): void
         }
         $sides[$k] = [
             'mm' => $mm,
+            'res' => $res ? sf_res($s['res'] ?? '', $p['mode'] === 1 ? 2 * $p['ends'] + 1 : $p['ends'] * $p['maxEnd']) : '',
             'ends' => sf_ends((array)($s['ends'] ?? []), $p['ends'], $p['maxEnd']),
             'tb' => sf_so((array)($s['tb'] ?? []), $prints, 3 * $p['so'] * 3),
             'cl' => (int)($s['cl'] ?? 0) ? 1 : 0,
@@ -385,7 +424,16 @@ function sf_save(int $tid, array $in): void
     }
     $A = $sides['a'];
     $B = $sides['b'];
-    $stage = sf_stage($p['mode'], $p['ends'], $A['ends'], $B['ends'], $A['irm'], $B['irm']);
+    if ($res) {
+        $A['ends'] = $B['ends'] = $sides['a']['ends'] = $sides['b']['ends'] = [];
+        $stage = sf_stage_res($p['mode'], $A['res'], $B['res'], $A['irm'], $B['irm'], $A['tb'] && $B['tb']);
+        // 6-5 after a shoot-off: written back as 5-5, Ianseo adds the point to the winner again
+        if ($p['mode'] === 1 && $stage === 'so' && $A['res'] !== $B['res']) {
+            $sides['a']['res'] = $sides['b']['res'] = min($A['res'], $B['res']);
+        }
+    } else {
+        $stage = sf_stage($p['mode'], $p['ends'], $A['ends'], $B['ends'], $A['irm'], $B['irm']);
+    }
     [$sa, $sb, $pa, $pb, $wa, $wb] = sf_sets($A['ends'], $B['ends']);
     $setOf = ['a' => [$sa, $pa, $wa], 'b' => [$sb, $pb, $wb]];
     $stamp = StrSafe_DB(date('Y-m-d H:i:s'));
@@ -400,7 +448,12 @@ function sf_save(int $tid, array $in): void
             {$X}TieBreak=" . StrSafe_DB($tbLetters) . ", {$X}TbClosest={$s['cl']},
             {$X}TbDecoded=" . StrSafe_DB($dec ? implode(',', $dec) . ($s['cl'] ? '+' : '') : '') . ",
             {$X}IrmType={$s['irm']}, {$X}Tie=0, {$X}WinLose=0, {$X}DateTime=$stamp";
-        if ($p['mode'] === 1) {
+        if ($res) {
+            $r = (int)$s['res'];
+            $set .= $p['mode'] === 1
+                ? ", {$X}SetScore=$r, {$X}Score=0, {$X}SetPointsByEnd='', {$X}WinnerSet=0"
+                : ", {$X}Score=$r";
+        } elseif ($p['mode'] === 1) {
             [$ss, $byEnd, $won] = $setOf[$k];
             $set .= ", {$X}SetScore=$ss, {$X}SetPointsByEnd=" . StrSafe_DB(implode('|', $byEnd)) . ", {$X}WinnerSet=$won";
         }

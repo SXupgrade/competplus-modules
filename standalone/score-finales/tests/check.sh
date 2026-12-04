@@ -39,6 +39,16 @@ $throws(fn() => sf_so(["9", "9"], $prints, 1), "too many arrows");
 $eq(sf_tb_prints("LJ ", [["l" => "L", "v" => 10, "p" => "10"], ["l" => "J", "v" => 9, "p" => "9"]]), ["10", "9"], "tie-break letters to prints");
 $eq(sf_split("28|27||25"), [28, 27, "", 25], "end scores read back");
 $eq(sf_split("|"), [], "no end");
+$eq([sf_res("6", 11), sf_res(" ", 11)], [6, ""], "result typed alone");
+$throws(fn() => sf_res("12", 11), "result above the maximum");
+$eq(sf_stage_res(1, "", ""), "todo", "result: nothing typed");
+$eq(sf_stage_res(1, 6, ""), "live", "result: one side only");
+$eq(sf_stage_res(1, 6, 2), "done", "result 6-2");
+$eq(sf_stage_res(1, 5, 5), "so", "result 5-5: shoot-off");
+$eq(sf_stage_res(1, 6, 5), "done", "6-5 without shoot-off arrows: decided");
+$eq(sf_stage_res(1, 6, 5, 0, 0, true), "so", "6-5 with shoot-off arrows: Ianseo decides again");
+$eq(sf_stage_res(0, 140, 140, 0, 0, true), "so", "cumulative tie");
+$eq(sf_stage_res(0, 0, "", 5, 0), "done", "result: DNF");
 echo $fails ? "$fails check(s) failed\n" : "all checks passed\n";
 exit($fails ? 1 : 0);
 ' "$DIR/lib/score.php"

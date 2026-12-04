@@ -29,6 +29,11 @@ sont rangés dans **Sans horaire**.
   avance tout seul (Entrée / Tab aussi, retour arrière sur une case vide pour revenir).
   - Système de sets : volée gagnée en vert, égalité en jaune, points de set à droite.
   - Cumul : total à droite.
+- **Résultat seul** : sans les volées, on tape le résultat final de chaque archer (points de set,
+  ex. `6` et `2`, ou le total en cumul). En haut, *Volées* / *Résultat seul* choisit la saisie des
+  matchs pas encore commencés (retenu par le navigateur) ; dans chaque match, « résultat seul » /
+  « par volées » bascule ce match seul (ce qui était saisi dans l'autre mode est effacé, après
+  confirmation). À l'égalité (5-5, ou totaux égaux), le barrage s'ouvre comme d'habitude.
 - **Barrage** : apparaît à l'égalité après la dernière volée ; flèche(s) de barrage (`X`, `10`,
   `9`… `M`) et `◎` pour l'archer le plus près du centre.
 - **abd.** : abandon (DNF), l'adversaire gagne.
@@ -49,6 +54,7 @@ Ce qu'écrit la saisie en tableau d'Ianseo (`Final/Individual/InsertPoint2.php`,
 | Points de set (système de sets) | `FinSetScore`, `FinSetPointsByEnd`, `FinWinnerSet` |
 | Barrage | `FinTieBreak` (lettres des flèches), `FinTbDecoded`, `FinTbClosest` |
 | Abandon | `FinIrmType` 5 (DNF), adversaire `FinTie` 2 |
+| Résultat seul | `FinSetScore` (sets) ou `FinScore` (cumul), volées vides — comme la saisie en tableau d'Ianseo avec le seul score final |
 
 Puis, une fois le match fini (ou s'il l'était avant une correction), le moteur d'Ianseo
 (`move2NextPhase` / `move2NextPhaseTeam`) décide le vainqueur (`FinWinLose`, barrage, plus près

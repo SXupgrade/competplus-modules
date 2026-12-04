@@ -27,7 +27,14 @@
 .sf .num { font-variant-numeric: tabular-nums; }
 .sf .sf-muted { color: var(--sf-muted); }
 .sf .sf-small { font-size: 12.5px; }
-.sf-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.sf-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.sf-sp { flex: 1; }
+.sf-seg { display: inline-flex; border: 1.5px solid var(--sf-accent-line); border-radius: 999px; overflow: hidden; align-self: center; }
+.sf .sf-seg button { border: 0; background: var(--sf-card); color: var(--sf-accent); font-size: 13px; font-weight: 600; padding: 4px 12px; }
+.sf .sf-seg button.on { background: var(--sf-accent); color: var(--sf-on-accent); }
+.sf .sf-mode { border: 0; background: none; color: var(--sf-muted); font-size: 11.5px; padding: 0 4px; text-decoration: underline dotted; }
+.sf .sf-mode:hover { color: var(--sf-accent); }
+.sf .sf-in.res { width: 56px; font-size: 20px; }
 .sf-card { background: var(--sf-card); border: 1px solid var(--sf-line); border-radius: 12px; padding: 14px; }
 .sf .sf-btn { border: 0; border-radius: 999px; padding: 6px 14px; font-weight: 600; font-size: 13px; background: var(--sf-accent); color: var(--sf-on-accent); white-space: nowrap; }
 .sf .sf-btn.ghost { background: var(--sf-card); color: var(--sf-accent); border: 1.5px solid var(--sf-accent-line); padding: 4.5px 12px; font-size: 16px; line-height: 1.2; }

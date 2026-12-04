@@ -1,5 +1,10 @@
 # Changelog
 
+## Non publié - Score finales 0.1.1
+
+- `standalone/score-finales/` 0.1.1 : saisie du résultat final seul (points de set ou total),
+  au choix pour toute la page ou match par match, barrage compris.
+
 ## Non publié - Planif finales 0.1.1 et 0.1.2
 
 - `standalone/planif-finales/` 0.1.1 : journées dans la frise (en-tête par jour, + Jour, date

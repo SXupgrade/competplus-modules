@@ -13,6 +13,8 @@
   var timers = {};       // match key -> save timer
   var inflight = {};     // match key -> draft version being sent
   var msg = null;
+  var modePref = {};     // match key -> 'res' | 'ends' chosen with the match's button
+  var modeDefault = recall('sf-mode') === 'res' ? 'res' : 'ends'; // for matches with nothing typed yet
   var lsKey = 'sf-slot';
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -27,6 +29,22 @@
 
   // ---------- rules (mirror lib/score.php and Ianseo's move2NextPhase) ----------
   function side(M, s) { var d = drafts[M.key]; return d ? d[s] : M[s]; }
+  // 'res': only the final result is typed (set points, or total in cumulative); 'ends': end by end.
+  // A match already in Ianseo with a result but no end scores opens as 'res'.
+  function modeOf(M) {
+    if (drafts[M.key]) return drafts[M.key].mode;
+    if (modePref[M.key]) return modePref[M.key];
+    var a = M.a, b = M.b;
+    if (a.ends.length || b.ends.length) return 'ends';
+    return a.sets || b.sets || a.score || b.score || a.win || b.win ? 'res' : modeDefault;
+  }
+  function resOf(M, s) {
+    var d = drafts[M.key];
+    if (d) return d[s].res;
+    var x = M[s], v = M.p.mode === 1 ? x.sets : x.score;
+    return modeOf(M) === 'res' && (v || x.win || M.a.sets || M.b.sets || M.a.score || M.b.score) ? v : '';
+  }
+  function maxRes(M) { return M.p.mode === 1 ? 2 * M.p.ends + 1 : M.p.ends * M.p.maxEnd; }
   function filled(e) { return e.filter(function (v) { return v !== ''; }).length; }
   function sum(e) { return e.reduce(function (t, v) { return t + (v === '' ? 0 : +v); }, 0); }
   function sets(a, b) {
@@ -48,6 +66,7 @@
   // {stage: todo|live|so|done, win: 'a'|'b'|null, ta, tb (shown totals), pa, pb (set points by end)}
   function outcome(M) {
     var A = side(M, 'a'), B = side(M, 'b'), p = M.p, r = { stage: 'todo', win: null, pa: [], pb: [] };
+    if (modeOf(M) === 'res') return outcomeRes(M, A, B);
     var st = p.mode === 1 ? sets(A.ends, B.ends) : null;
     r.ta = st ? st.a : sum(A.ends);
     r.tb = st ? st.b : sum(B.ends);
@@ -70,6 +89,30 @@
     if (r.win) {
       r.stage = 'done';
       if (st) { if (r.win === 'a') r.ta++; else r.tb++; }
+    }
+    return r;
+  }
+  function soWinner(M, A, B) {
+    var n = A.tb.length, p = M.p;
+    if (n && n === B.tb.length && n % p.so === 0) {
+      var x = soValue(M, A.tb), y = soValue(M, B.tb);
+      if (x !== y) return x > y ? 'a' : 'b';
+    }
+    if (n && n === B.tb.length && A.cl !== B.cl) return A.cl ? 'a' : 'b';
+    return null;
+  }
+  function outcomeRes(M, A, B) {
+    var x = resOf(M, 'a'), y = resOf(M, 'b'), r = { stage: 'todo', win: null, pa: [], pb: [], ta: x, tb: y };
+    if (A.irm || B.irm) { r.stage = 'done'; r.win = A.irm && B.irm ? null : (A.irm ? 'b' : 'a'); return r; }
+    if (x === '' && y === '') return r;
+    if (x === '' || y === '') { r.stage = 'live'; return r; }
+    var tie = +x === +y || (M.p.mode === 1 && Math.abs(x - y) === 1 && A.tb.length > 0);
+    if (!tie) { r.stage = 'done'; r.win = +x > +y ? 'a' : 'b'; return r; }
+    r.stage = 'so';
+    var w = soWinner(M, A, B);
+    if (w) {
+      r.stage = 'done'; r.win = w;
+      if (M.p.mode === 1 && +x === +y) { if (w === 'a') r.ta = +x + 1; else r.tb = +y + 1; }
     }
     return r;
   }
@@ -145,8 +188,11 @@
       '<span class="sf-who">' + (who.id ? '<b>' + esc(who.name) + '</b>' + (M.team ? '' : ' <small>' + esc(who.club) + '</small>') : '<i class="sf-muted">à venir</i>') +
       (can && who.id ? '<button type="button" class="sf-irm' + (d.irm ? ' on' : '') + '" data-act="irm" data-k="' + esc(M.key) + '" data-s="' + s + '" title="Abandon (DNF) : l’adversaire gagne">abd.</button>' : '') +
       '</span><span class="sf-ends">';
-    var pts = s === 'a' ? o.pa : o.pb;
-    for (var i = 0; i < p.ends; i++) {
+    var pts = s === 'a' ? o.pa : o.pb, res = modeOf(M) === 'res';
+    if (res) {
+      h += '<input class="sf-in res num" inputmode="numeric" maxlength="3" autocomplete="off" data-k="' + esc(M.key) + '" data-s="' + s + '" data-f="r0" value="' + esc(resOf(M, s)) + '" placeholder="' + (p.mode === 1 ? 'sets' : 'total') + '" aria-label="' + esc((who.name || '') + (p.mode === 1 ? ' points de set' : ' total')) + '"' + (can ? '' : ' disabled') + '>';
+    }
+    for (var i = 0; !res && i < p.ends; i++) {
       var v = d.ends[i] == null ? '' : d.ends[i];
       var q = pts[i];
       var tint = q === 2 ? ' w' : q === 1 ? ' d' : q === 0 ? ' l' : '';
@@ -162,7 +208,9 @@
       }
       h += '<button type="button" class="sf-cl' + (d.cl ? ' on' : '') + '" data-act="cl" data-k="' + esc(M.key) + '" data-s="' + s + '" title="Plus près du centre"' + (can ? '' : ' disabled') + '>◎</button></span>';
     }
-    h += '<span class="sf-tot num">' + (filled(d.ends) || o.stage === 'done' ? (s === 'a' ? o.ta : o.tb) : '') + '</span>' +
+    var tot = res ? (o.stage === 'done' && String(s === 'a' ? o.ta : o.tb) !== String(resOf(M, s)) ? (s === 'a' ? o.ta : o.tb) : '')
+      : (filled(d.ends) || o.stage === 'done' ? (s === 'a' ? o.ta : o.tb) : '');
+    h += '<span class="sf-tot num">' + tot + '</span>' +
       '<span class="sf-mark">' + (o.win === s ? '✓' : '') + '</span></div>';
     return h;
   }
@@ -174,6 +222,7 @@
     return '<section class="sf-m st-' + o.stage + (pend ? ' ' + pend : '') + '" data-k="' + esc(M.key) + '" style="--h:' + hueOf(M) + '">' +
       '<header><span class="sf-ev" title="' + esc(M.evName) + '">' + esc(M.ev) + '</span><span class="sf-ph">' + esc(M.phase) + '</span>' +
       (note ? '<span class="sf-note">' + esc(note) + '</span>' : '') +
+      (can ? '<button type="button" class="sf-mode" data-act="mode" data-k="' + esc(M.key) + '" title="' + (modeOf(M) === 'res' ? 'Saisir volée par volée' : 'Saisir seulement le résultat final') + '">' + (modeOf(M) === 'res' ? 'par volées' : 'résultat seul') + '</button>' : '') +
       '<span class="sf-st">' + (pend === 'saving' ? 'enregistrement…' : pend === 'dirty' ? '…' : STAGE[o.stage]) + '</span></header>' +
       lineHtml(M, 'a', o, can, so) + lineHtml(M, 'b', o, can, so) + '</section>';
   }
@@ -225,6 +274,9 @@
   function cssq(s) { return String(s).replace(/["\\]/g, '\\$&'); }
   function head() {
     return '<div class="sf-top"><div><h1>Score finales</h1><p class="sf-muted sf-small">' + esc(S.tournament.code + ' · ' + S.tournament.name) + '</p></div>' +
+      '<span class="sf-sp"></span><span class="sf-seg" role="group" aria-label="Saisie des matchs pas encore commencés">' +
+      '<button type="button" data-act="default" data-v="ends" class="' + (modeDefault === 'ends' ? 'on' : '') + '" title="Saisie volée par volée">Volées</button>' +
+      '<button type="button" data-act="default" data-v="res" class="' + (modeDefault === 'res' ? 'on' : '') + '" title="Saisie du résultat final seulement">Résultat seul</button></span>' +
       '<button type="button" class="sf-btn ghost" data-act="reload" title="Relire Ianseo">↻</button></div>';
   }
   function redrawMatch(k) {
@@ -254,9 +306,10 @@
   // ---------- editing ----------
   function draftOf(M) {
     if (!drafts[M.key]) {
-      drafts[M.key] = { v: 0 };
+      var mode = modeOf(M), r = { a: resOf(M, 'a'), b: resOf(M, 'b') };
+      drafts[M.key] = { v: 0, mode: mode };
       ['a', 'b'].forEach(function (s) {
-        drafts[M.key][s] = { ends: M[s].ends.slice(), tb: M[s].tb.slice(), cl: M[s].cl, irm: M[s].irm };
+        drafts[M.key][s] = { ends: M[s].ends.slice(), tb: M[s].tb.slice(), cl: M[s].cl, irm: M[s].irm, res: r[s] };
       });
     }
     return drafts[M.key];
@@ -271,7 +324,7 @@
     if (!d || !M) return;
     if (inflight[k] != null) { timers[k] = setTimeout(function () { send(k); }, 300); return; }
     inflight[k] = d.v;
-    var payload = { team: M.team, ev: M.ev, m: M.m, a: clean(d.a), b: clean(d.b) };
+    var payload = { team: M.team, ev: M.ev, m: M.m, mode: d.mode, a: clean(d.a, d.mode), b: clean(d.b, d.mode) };
     var body = 'action=save&token=' + encodeURIComponent(CFG.token || '') + '&p=' + b64(payload);
     fetch(CFG.api, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }, body: body })
       .then(function (r) { return r.json(); })
@@ -292,15 +345,17 @@
       });
     redrawMatch(k);
   }
-  function clean(s) {
-    var e = s.ends.slice();
+  function clean(s, mode) {
+    var e = mode === 'res' ? [] : s.ends.slice();
     while (e.length && e[e.length - 1] === '') e.pop();
-    return { ends: e, tb: s.tb.filter(function (v) { return v !== ''; }), cl: s.cl ? 1 : 0, irm: s.irm || 0 };
+    var out = { ends: e, tb: s.tb.filter(function (v) { return v !== ''; }), cl: s.cl ? 1 : 0, irm: s.irm || 0 };
+    if (mode === 'res') out.res = s.res;
+    return out;
   }
   function order(k) {
     return Array.prototype.slice.call(root.querySelectorAll('.sf-m[data-k="' + cssq(k) + '"] .sf-in')).sort(function (x, y) {
       var fx = x.dataset.f, fy = y.dataset.f;
-      if (fx[0] !== fy[0]) return fx[0] === 'e' ? -1 : 1;
+      if ((fx[0] === 't') !== (fy[0] === 't')) return fx[0] === 't' ? 1 : -1;
       var ix = +fx.slice(1), iy = +fy.slice(1);
       return ix - iy || (x.dataset.s < y.dataset.s ? -1 : 1);
     });
@@ -321,7 +376,12 @@
     if (!M) return;
     var d = draftOf(M), s = d[el.dataset.s], f = el.dataset.f, i = +f.slice(1);
     var v = el.value;
-    if (f[0] === 'e') {
+    if (f[0] === 'r') {
+      v = v.replace(/\D/g, '').slice(0, 3);
+      if (v !== '' && +v > maxRes(M)) v = v.slice(0, -1);
+      el.value = v;
+      s.res = v === '' ? '' : +v;
+    } else if (f[0] === 'e') {
       v = v.replace(/\D/g, '').slice(0, 2);
       if (v !== '' && +v > M.p.maxEnd) v = v.slice(0, -1);
       el.value = v;
@@ -334,8 +394,9 @@
       s.tb[i] = v;
     }
     touch(M.key);
-    var full = f[0] === 'e'
-      ? v !== '' && (v.length >= String(M.p.maxEnd).length || +v * 10 > M.p.maxEnd)
+    var lim = f[0] === 'r' ? maxRes(M) : M.p.maxEnd;
+    var full = f[0] !== 't'
+      ? v !== '' && (v.length >= String(lim).length || +v * 10 > lim)
       : known(M, v) && !M.p.target.some(function (t) { return t.p !== v && t.p.indexOf(v) === 0; });
     redrawMatch(M.key);
     if (full) {
@@ -367,9 +428,19 @@
     var act = b.dataset.act;
     if (act === 'slot') { slot = b.dataset.v; store(lsKey, slot); msg = null; draw(); return; }
     if (act === 'reload') { load(); return; }
+    if (act === 'default') { modeDefault = b.dataset.v; store('sf-mode', modeDefault); draw(); return; }
     var M = BY[b.dataset.k];
     if (!M || !editable(M)) return;
     var d = draftOf(M), s = d[b.dataset.s], o = d[b.dataset.s === 'a' ? 'b' : 'a'];
+    if (act === 'mode') {
+      d = draftOf(M);
+      var had = d.mode === 'res' ? d.a.res !== '' || d.b.res !== '' : filled(d.a.ends) || filled(d.b.ends);
+      if (had && !confirm(d.mode === 'res' ? 'Passer à la saisie par volées ? Le résultat saisi sera remplacé par les volées.' : 'Passer au résultat seul ? Les volées saisies seront effacées.')) return;
+      d.mode = modePref[M.key] = d.mode === 'res' ? 'ends' : 'res';
+      d.a.ends = []; d.b.ends = []; d.a.res = ''; d.b.res = '';
+      if (!had && inflight[M.key] == null) { delete drafts[M.key]; redrawMatch(M.key); return; } // nothing to write yet
+      touch(M.key, true); redrawMatch(M.key); return;
+    }
     if (act === 'cl') { s.cl = s.cl ? 0 : 1; if (s.cl) o.cl = 0; }
     if (act === 'irm') {
       if (!s.irm && !confirm((M[b.dataset.s].name || 'Cet archer') + ' abandonne (DNF) ?')) return;
