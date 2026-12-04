@@ -20,8 +20,14 @@ prennent les perdants d'une épreuve parente). Le module ne crée ni ne modifie 
 ## Utilisation
 
 - **Cibles** (en haut) : première et dernière cible du terrain.
-- **+ Créneau** : ajoute une ligne (heure, durée en minutes, jour si la compétition en a plusieurs).
-  On peut aussi déposer un bloc directement sur la zone en pointillés : le créneau est créé.
+- **Journées** : les créneaux sont rangés par jour, sous un en-tête (`Sam. 28/11`).
+  - **+ Jour** (en bas) : une nouvelle journée après la dernière, avec un premier créneau.
+  - Date de l'en-tête : déplace tous les créneaux de ce jour.
+  - Liste du jour d'un créneau : change ce créneau seul de jour (dès qu'il y a deux jours).
+  - Un jour en dehors des dates de la compétition est accepté et signalé en orange.
+- **+ Créneau** : ajoute une ligne (heure, durée en minutes) au dernier jour, ou au jour choisi
+  avec le **+ Créneau** de son en-tête. On peut aussi déposer un bloc directement sur la zone en
+  pointillés : le créneau est créé.
 - **Palette** (à gauche) : chaque épreuve et ses phases (1/8, 1/4, 1/2, Bronze, Finale), avec le
   nombre de duels réellement tirés (sans les byes). Les sous-épreuves sont rangées sous leur
   parente (« ↳ perdants »).

@@ -1,5 +1,11 @@
 # Changelog
 
+## Non publié - Planif finales 0.1.1
+
+- `standalone/planif-finales/` 0.1.1 : journées dans la frise (en-tête par jour, + Jour, date
+  d'une journée ou d'un créneau modifiable, glisser un bloc d'un jour à l'autre) ; jours hors des
+  dates de la compétition acceptés et signalés.
+
 ## Non publié - Licence Apache 2.0
 
 - Le dépôt passe sous licence Apache 2.0 (`LICENSE`, `NOTICE`, champ `license` de

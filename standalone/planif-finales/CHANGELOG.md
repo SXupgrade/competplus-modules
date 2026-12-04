@@ -1,5 +1,14 @@
 # Changelog — Planif finales
 
+## 0.1.1 — 2026-12-04
+
+- Journées : la frise est rangée par jour, même sur une compétition d'un seul jour.
+  - **+ Jour** ajoute une journée après la dernière ; **+ Créneau** dans l'en-tête d'un jour
+    ajoute un créneau à ce jour.
+  - Changer la date dans l'en-tête déplace tous les créneaux du jour ; la liste du créneau le
+    change de jour seul ; un bloc glissé sur un créneau d'un autre jour change de jour.
+  - Jours hors des dates de la compétition acceptés (finales le lendemain), signalés en orange.
+
 ## 0.1.0 — 2026-12-04
 
 - Vue terrain des phases finales : créneaux horaires × cibles, phases des épreuves (individuelles,

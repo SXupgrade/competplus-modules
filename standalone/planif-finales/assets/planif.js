@@ -25,6 +25,15 @@
     var dt = new Date(d + 'T12:00:00');
     return isNaN(dt) ? d : ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][dt.getDay()] + ' ' + ('0' + dt.getDate()).slice(-2) + '/' + ('0' + (dt.getMonth() + 1)).slice(-2);
   }
+  function iso(dt) { return dt.getFullYear() + '-' + ('0' + (dt.getMonth() + 1)).slice(-2) + '-' + ('0' + dt.getDate()).slice(-2); }
+  function nextDay(d) { var dt = new Date(d + 'T12:00:00'); dt.setDate(dt.getDate() + 1); return iso(dt); }
+  // the competition's days and every day a slot is on, in order
+  function knownDays() {
+    var u = {};
+    (S.days || []).forEach(function (d) { u[d] = 1; });
+    P.slots.forEach(function (x) { if (x.date) u[x.date] = 1; });
+    return Object.keys(u).sort();
+  }
   function newId() { return 's' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36); }
   function canWrite() { return S && S.canWrite; }
 
@@ -218,10 +227,19 @@
     for (var t = P.field.from; t <= P.field.to; t++) h += '<span class="pf-tn" style="width:' + W + 'px">' + t + '</span>';
     h += '</div></div>';
     var dis = canWrite() ? '' : ' disabled';
-    var multi = (S.days || []).length > 1;
+    var days = knownDays(), multi = days.length > 1, curDay = null;
     P.slots.forEach(function (s) {
+      if (s.date !== curDay) {
+        curDay = s.date;
+        var out = (S.days || []).length && S.days.indexOf(s.date) < 0;
+        h += '<div class="pf-row day" data-day="' + esc(s.date) + '"><div class="pf-when"><b>' + esc(dayLabel(s.date)) + '</b></div><div class="pf-dayctl">' +
+          '<input type="date" data-act="day" data-day="' + esc(s.date) + '" value="' + esc(s.date) + '"' + dis + ' title="Changer le jour de tous ces créneaux" aria-label="Jour">' +
+          (out ? '<span class="pf-pill warn">hors dates de la compétition</span>' : '') +
+          (canWrite() ? '<button type="button" class="pf-btn ghost sm" data-act="addslot" data-day="' + esc(s.date) + '">+ Créneau</button>' : '') +
+          '</div></div>';
+      }
       h += '<div class="pf-row" data-slot="' + esc(s.id) + '"><div class="pf-when">' +
-        (multi ? '<select data-act="date" data-slot="' + esc(s.id) + '"' + dis + ' aria-label="Jour">' + S.days.map(function (d) { return '<option value="' + d + '"' + (d === s.date ? ' selected' : '') + '>' + esc(dayLabel(d)) + '</option>'; }).join('') + '</select>' : '') +
+        (multi ? '<select data-act="date" data-slot="' + esc(s.id) + '"' + dis + ' aria-label="Jour du créneau" title="Jour du créneau">' + days.map(function (d) { return '<option value="' + d + '"' + (d === s.date ? ' selected' : '') + '>' + esc(dayLabel(d).replace(/\.? .*/, '')) + ' ' + esc(d.slice(8)) + '</option>'; }).join('') + '</select>' : '') +
         '<input type="text" inputmode="numeric" maxlength="5" class="pf-time" data-act="time" data-slot="' + esc(s.id) + '" value="' + esc(s.time) + '"' + dis + ' aria-label="Heure">' +
         '<label class="pf-len"><input type="number" min="0" max="600" step="5" data-act="len" data-slot="' + esc(s.id) + '" value="' + s.len + '"' + dis + ' aria-label="Durée en minutes">′</label>' +
         (canWrite() ? '<button type="button" class="pf-x" data-act="delslot" data-slot="' + esc(s.id) + '" title="Supprimer le créneau" aria-label="Supprimer le créneau">×</button>' : '') +
@@ -232,7 +250,8 @@
       h += '</div></div>';
     });
     if (canWrite()) {
-      h += '<div class="pf-row new"><div class="pf-when"><button type="button" class="pf-btn ghost sm" data-act="addslot">+ Créneau</button></div>' +
+      h += '<div class="pf-row new"><div class="pf-when"><button type="button" class="pf-btn ghost sm" data-act="addslot">+ Créneau</button>' +
+        (P.slots.length ? '<button type="button" class="pf-btn ghost sm" data-act="addday" title="Une nouvelle journée, après la dernière">+ Jour</button>' : '') + '</div>' +
         '<div class="pf-track" data-track="__new" style="width:' + trackW + 'px"><span>' + (P.slots.length ? '' : 'Glissez une phase ici') + '</span></div></div>';
     }
     h += '</div>';
@@ -267,11 +286,12 @@
   }
 
   // ---------- edits ----------
-  function addSlot() {
-    var last = P.slots[P.slots.length - 1];
-    var s = { id: newId(), date: last ? last.date : (S.days[0] || ''), time: last ? hhmm(mins(last.time) + (+last.len || 30)) : '09:00', len: last ? (+last.len || 30) : 30 };
-    if (last && mins(last.time) + (+last.len || 30) >= 1440 && S.days.indexOf(last.date) + 1 < S.days.length) {
-      s.date = S.days[S.days.indexOf(last.date) + 1]; s.time = '09:00';
+  function addSlot(day) {
+    var pool = day ? P.slots.filter(function (x) { return x.date === day; }) : P.slots;
+    var last = pool[pool.length - 1];
+    var s = { id: newId(), date: day || (last ? last.date : (S.days[0] || iso(new Date()))), time: last ? hhmm(mins(last.time) + (+last.len || 30)) : '09:00', len: last ? (+last.len || 30) : 30 };
+    if (last && mins(last.time) + (+last.len || 30) >= 1440) {
+      s.date = nextDay(last.date); s.time = '09:00';
     }
     P.slots.push(s);
     sortSlots();
@@ -410,7 +430,14 @@
     }
     var act = b.getAttribute('data-act'), blk = sel && blockByKey(sel);
     if (act === 'closemsg') { msg = null; draw(); }
-    else if (act === 'addslot') { addSlot(); redraw(); save(); }
+    else if (act === 'addslot') { addSlot(b.getAttribute('data-day') || ''); redraw(); save(); }
+    else if (act === 'addday') {
+      var ds = knownDays(), lastDay = P.slots[P.slots.length - 1].date;
+      var nd = ds.filter(function (d) { return d > lastDay; })[0] || nextDay(lastDay);
+      var first = P.slots.filter(function (x) { return x.date === lastDay; })[0];
+      P.slots.push({ id: newId(), date: nd, time: first ? first.time : '09:00', len: first ? (+first.len || 30) : 30 });
+      sortSlots(); redraw(); save();
+    }
     else if (act === 'rewrite') { S.drift = []; redraw(); save(); }
     else if (act === 'delslot') {
       var id = b.getAttribute('data-slot');
@@ -432,6 +459,13 @@
       P.field[act] = v;
       if (P.field.to < P.field.from) P.field.to = P.field.from;
       redraw(); save();
+      return;
+    }
+    if (act === 'day') {
+      var from = t.getAttribute('data-day');
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(t.value)) { t.value = from; return; }
+      P.slots.forEach(function (x) { if (x.date === from) x.date = t.value; });
+      sortSlots(); redraw(); save();
       return;
     }
     var s = slotById(t.getAttribute('data-slot') || '');

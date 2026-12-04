@@ -48,7 +48,8 @@ $ok = pf_plan_clean(["field" => ["from" => 1, "to" => 20], "slots" => [["id" => 
   "blocks" => [["ev" => "0|S1", "phase" => 4, "slot" => "s1", "start" => 3, "ath" => 2, "gap" => 1], ["ev" => "0|GONE", "phase" => 4, "slot" => "s1", "start" => 1]]], $events, $days);
 $eq($ok["blocks"], [["ev" => "0|S1", "phase" => 4, "slot" => "s1", "start" => 3, "ath" => 2, "gap" => 1]], "plan kept, event gone from Ianseo dropped");
 $throws(fn() => pf_plan_clean(["field" => ["from" => 5, "to" => 2]], $events, $days), "field backwards");
-$throws(fn() => pf_plan_clean(["field" => ["from" => 1, "to" => 9], "slots" => [["id" => "a", "date" => "2026-12-01", "time" => "10:00", "len" => 30]]], $events, $days), "date out of the competition");
+$eq(pf_plan_clean(["field" => ["from" => 1, "to" => 9], "slots" => [["id" => "a", "date" => "2026-11-30", "time" => "10:00", "len" => 30]]], $events, $days)["slots"][0]["date"], "2026-11-30", "a day after the competition dates is allowed");
+$throws(fn() => pf_plan_clean(["field" => ["from" => 1, "to" => 9], "slots" => [["id" => "a", "date" => "2026-02-30", "time" => "10:00", "len" => 30]]], $events, $days), "not a real day");
 $throws(fn() => pf_plan_clean(["field" => ["from" => 1, "to" => 9], "slots" => [["id" => "a", "date" => "2026-11-29", "time" => "25:00", "len" => 30]]], $events, $days), "bad time");
 $throws(fn() => pf_plan_clean(["field" => ["from" => 1, "to" => 9], "slots" => [["id" => "a", "date" => "2026-11-29", "time" => "10:00", "len" => 30]],
   "blocks" => [["ev" => "0|S1", "phase" => 4, "slot" => "a", "start" => 1], ["ev" => "0|S1", "phase" => 4, "slot" => "a", "start" => 5]]], $events, $days), "phase placed twice");

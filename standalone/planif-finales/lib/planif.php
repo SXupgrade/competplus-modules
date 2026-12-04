@@ -259,8 +259,9 @@ function pf_plan_clean(array $p, array $events, array $days): array
         if ($id === '' || isset($slots[$id])) {
             throw new InvalidArgumentException('Créneau sans identifiant.');
         }
-        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || ($days && !in_array($date, $days, true))) {
-            throw new InvalidArgumentException('Date hors de la compétition : ' . $date . '.');
+        // any real day: finals may be shot after the dates the competition was created with
+        if (!preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $dm) || !checkdate((int)$dm[2], (int)$dm[3], (int)$dm[1])) {
+            throw new InvalidArgumentException('Date invalide : ' . $date . '.');
         }
         if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $time)) {
             throw new InvalidArgumentException('Heure invalide : ' . $time . '.');
